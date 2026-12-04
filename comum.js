@@ -86,15 +86,6 @@
     return { curto: "sem dado no mês", longo: "A estação não mandou dados neste mês." };
   }
 
-  /** Aviso pequeno quando o INMET ainda não publicou os últimos meses (some sozinho quando ele publicar). */
-  function avisoInmet() {
-    const ult = ultimoMesDe(INMET);
-    if (!ult || ult >= D.ultimo_mes) return null;
-    return h("small", { class: "aviso-inmet",
-      title: "O INMET publica os dados em arquivos por ano e costuma atualizar com algumas semanas de atraso. Os meses seguintes entram assim que ele publicar.",
-      text: `INMET ainda não atualizou: tem dados até ${nomeMes(ult)}.` });
-  }
-
   /** Mediana das estações do CEMADEN com o mês completo. */
   function medianaCemaden(p) {
     const vals = cemaden.map((e) => [e, totalOk(e.id, p)]).filter(([, v]) => v != null);
@@ -335,8 +326,7 @@
         h("a", { class: "link-apresentacao", href: "index.html?apresentacao=1",
           html: icone('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>') + "<span>Ver apresentação</span>" }),
         D ? h("div", { class: "situacao-dados" }, [h("span", { class: "ponto-status" }),
-          h("div", {}, [h("strong", { text: `Dados até ${nomeMes(D.ultimo_mes)}` }), h("small", { text: `gerado em ${D.gerado_em.slice(0, 10)}` }),
-            avisoInmet()])]) : null,
+          h("div", {}, [h("strong", { text: `Dados até ${nomeMes(D.ultimo_mes)}` }), h("small", { text: `gerado em ${D.gerado_em.slice(0, 10)}` })])]) : null,
         h("p", { class: "emergencia-lateral" }, [h("strong", { text: "Emergência: 199" }), h("br"), "Defesa Civil de Maceió"]),
       ]),
     ]);
@@ -368,7 +358,7 @@
     }
 
     // escolha de mês: lista por ano e setas para o mês anterior e o seguinte
-    let barraMes = null;
+    let barraMes = null, avisoInmet = null;
     if (D && PAGINAS_COM_MES.includes(pagina)) {
       const seta = (rotulo, caminho, passo) => {
         const b = h("button", { type: "button", class: "seta-mes", title: rotulo, "aria-label": rotulo, html: icone(caminho) });
@@ -381,7 +371,14 @@
         h("optgroup", { label: String(a) }, todosMeses.filter((p) => p.startsWith(a)).reverse()
           .map((p) => h("option", { value: p, text: nomeMesLongo(p) })))));
       sel.addEventListener("change", () => trocarMes(sel.value));
+      // aviso pequeno: só aparece quando o INMET ainda não publicou o mês escolhido (some sozinho quando ele publicar)
+      const ultInmet = ultimoMesDe(INMET);
+      avisoInmet = h("p", { class: "aviso-inmet", role: "note", hidden: true,
+        title: "O INMET publica os dados em arquivos por ano e costuma atualizar com algumas semanas de atraso. O mês entra no site assim que ele publicar." });
       mostrarMes = () => {
+        const falta = ultInmet && mesEscolhido > ultInmet;
+        avisoInmet.hidden = !falta;
+        avisoInmet.textContent = falta ? `O INMET ainda não publicou ${nomeMesLongo(mesEscolhido)}: tem dados até ${nomeMes(ultInmet)}.` : "";
         sel.value = mesEscolhido;
         anterior.disabled = mesEscolhido === todosMeses[0];
         seguinte.disabled = mesEscolhido === todosMeses.at(-1);
@@ -389,7 +386,7 @@
       mostrarMes();
       barraMes = h("div", { class: "barra-estacao barra-mes" }, [h("span", { text: "Mês" }), anterior, sel, seguinte]);
     }
-    const barraEscolhas = barraEstacao ? h("div", { class: "barra-escolhas" }, [barraMes, barraEstacao]) : null;
+    const barraEscolhas = barraEstacao ? h("div", { class: "barra-escolhas" }, [barraMes, barraEstacao, avisoInmet]) : null;
 
     // no Início as escolhas ficam logo acima dos dados que elas mudam; nas outras páginas, abaixo do título
     const lugarEscolhas = main ? main.querySelector("#lugar-escolhas") : null;
