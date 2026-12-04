@@ -1,12 +1,13 @@
-/* Página inicial (Visão geral). */
+/* Página inicial (Início). */
 (function () {
   "use strict";
   const O = window.OBS, D = O.D;
   if (!D) return;
   const { h, el, $, fmt, nomeMes, nomeMesLongo, dataCurta, dataLonga, mediana } = O;
 
-  const mes = D.ultimo_mes;                     // último mês com dados
-  const nomeDoMes = O.MESES_LONGOS[+mes.slice(5) - 1];
+  let mes = O.mesAtual();                       // mês escolhido acima do resumo
+  const nomeDe = (p) => O.MESES_LONGOS[+p.slice(5) - 1];
+  let nomeDoMes = nomeDe(mes);
   const doMes = (iso) => iso.startsWith(mes);
 
   // ------------------------------------------------------------------ números do projeto
@@ -42,23 +43,40 @@
     return melhor;
   };
   const medianaDia = (d) => { const v = (porDia[d] || []).map((x) => x.v).filter((x) => x != null); return v.length ? mediana(v) : null; };
+  const escolhida = () => O.estacaoAtual();     // null = Maceió inteira
+  /** Chuva do dia: a da estação escolhida ou, sem escolha, a típica da cidade. */
+  const valorDia = (d) => {
+    const e = escolhida();
+    return e ? (porDia[d] || []).find((x) => x.e.id === e.id)?.v ?? null : medianaDia(d);
+  };
 
-  // ------------------------------------------------------------------ síntese do último mês
-  (function sintese() {
+  // ------------------------------------------------------------------ síntese do mês escolhido
+  function sintese() {
+    $("resumo-mes").textContent = nomeMesLongo(mes);
+    $("resumo-etiqueta").hidden = mes !== O.mesPadrao;
+    const e = escolhida();
+    if (e) return sinteseEstacao(e);
     const m = O.medianaCemaden(mes);
     const inmet = O.totalOk(O.INMET, mes);
-    if (!m) { $("sintese-valor").textContent = "—"; return; }
+    $("sintese-desc").textContent = "Chuva típica em Maceió";
+    $("sintese-comparacao").textContent = "";
+    if (!m) {
+      $("sintese-valor").textContent = "—";
+      $("sintese-par").replaceChildren();
+      $("sintese-nota").textContent = `Nenhuma estação do CEMADEN com o mês completo em ${nomeMesLongo(mes)}.` +
+        (inmet != null ? ` O INMET A303 marcou ${fmt(inmet, 1)} mm.` : "");
+      return;
+    }
     $("sintese-valor").replaceChildren(fmt(m.v), h("small", { text: "mm" }));
-    $("sintese-desc").textContent = `Chuva típica em Maceió em ${nomeMesLongo(mes)}`;
-    // comparação com o mesmo mês dos anos anteriores (série combinada)
-    const antes = O.anos.filter((a) => a < +mes.slice(0, 4))
+    // comparação com o mesmo mês dos outros anos (série combinada)
+    const antes = O.anos.filter((a) => a !== +mes.slice(0, 4))
       .map((a) => O.valorSerie("COMBINADA", O.anoMes(a, +mes.slice(5))).v).filter((v) => v != null);
     if (antes.length >= 3) {
       const media = antes.reduce((s, v) => s + v, 0) / antes.length;
       const dif = Math.round((m.v / media - 1) * 100);
       $("sintese-comparacao").textContent = Math.abs(dif) < 5
-        ? `Perto da média de ${nomeDoMes} dos anos anteriores (${fmt(media)} mm, ${antes.length} anos).`
-        : `${fmt(Math.abs(dif))}% ${dif > 0 ? "acima" : "abaixo"} da média de ${nomeDoMes} dos anos anteriores (${fmt(media)} mm, ${antes.length} anos).`;
+        ? `Perto da média de ${nomeDoMes} dos outros anos (${fmt(media)} mm, ${antes.length} anos).`
+        : `${fmt(Math.abs(dif))}% ${dif > 0 ? "acima" : "abaixo"} da média de ${nomeDoMes} dos outros anos (${fmt(media)} mm, ${antes.length} anos).`;
     }
     $("sintese-par").replaceChildren(
       h("div", {}, [h("p", { class: "rotulo", text: "Mais chuva no mês" }), h("strong", { text: m.maxNome }),
@@ -66,9 +84,38 @@
       h("div", {}, [h("p", { class: "rotulo", text: "Menos chuva no mês" }), h("strong", { text: m.minNome }),
         h("span", { class: "sec", text: `${fmt(m.min, 1)} mm · CEMADEN` })]));
     $("sintese-nota").textContent = `Mediana das ${m.n} estações do CEMADEN com o mês completo` +
-      (inmet != null ? `; o INMET A303 marcou ${fmt(inmet, 1)} mm.` : `. O INMET ainda não publicou ${nomeDoMes}.`) +
+      (inmet != null ? `; o INMET A303 marcou ${fmt(inmet, 1)} mm.`
+        : O.ultimoMesDe(O.INMET) < mes ? `. O INMET ainda não publicou ${nomeDoMes}.` : ". O INMET não teve o mês completo.") +
       " Estações com o mês incompleto ou suspeito ficam de fora.";
-  })();
+  }
+  function sinteseEstacao(e) {
+    const total = O.totalOk(e.id, mes);
+    const bruto = D.mensal[e.id]?.[mes];
+    const cidade = O.medianaCemaden(mes);
+    $("sintese-valor").replaceChildren(...(total != null ? [fmt(total), h("small", { text: "mm" })] : ["—"]));
+    $("sintese-desc").textContent = `Chuva em ${e.nome}`;
+    const antes = O.anos.filter((a) => a !== +mes.slice(0, 4)).map((a) => O.totalOk(e.id, O.anoMes(a, +mes.slice(5)))).filter((v) => v != null);
+    let comparacao = "";
+    if (total != null && antes.length >= 3) {
+      const media = antes.reduce((s, v) => s + v, 0) / antes.length;
+      const dif = Math.round((total / media - 1) * 100);
+      comparacao = Math.abs(dif) < 5
+        ? `Perto da média de ${nomeDoMes} desta estação nos outros anos (${fmt(media)} mm, ${antes.length} anos).`
+        : `${fmt(Math.abs(dif))}% ${dif > 0 ? "acima" : "abaixo"} da média de ${nomeDoMes} desta estação nos outros anos (${fmt(media)} mm, ${antes.length} anos).`;
+    }
+    $("sintese-comparacao").textContent = comparacao;
+    $("sintese-par").replaceChildren(
+      h("div", {}, [h("p", { class: "rotulo", text: "Chuva típica da cidade" }), h("strong", { text: cidade ? `${fmt(cidade.v)} mm` : "—" }),
+        h("span", { class: "sec", text: "mediana do CEMADEN no mês" })]),
+      h("div", {}, [h("p", { class: "rotulo", text: "Dias medidos no mês" }), h("strong", { text: bruto?.[2] != null ? `${fmt(bruto[2])}%` : "—" }),
+        h("span", { class: "sec", text: e.rede })]));
+    const porque = O.semDadoPorque(e, mes);
+    $("sintese-nota").textContent = porque ? `${porque.longo}`
+      : bruto?.[3] === "ok" ? "Mês completo nesta estação."
+      : bruto?.[3] === "incompleto" ? "Mês incompleto: faltou medir mais de 10% dos dias, então não há total."
+      : "Mês suspeito: o valor saiu das contas.";
+  }
+  sintese();
 
   // ------------------------------------------------------------------ cartões pequenos com faísca
   function faisca(valores, destaque) {
@@ -83,29 +130,32 @@
     });
     return svg;
   }
-  (function mini() {
+  function mini() {
     const diasMes = dias.filter(doMes);
+    const e = escolhida();
     const cartoes = [
-      ["Maior chuva em um dia", maiorDoMes("v"), "v"],
-      ["Maior chuva em 72 horas", maiorDoMes("a72"), "a72"],
+      ["Maior chuva em um dia", maiorDoMes("v", e?.id), "v"],
+      ["Maior chuva em 72 horas", maiorDoMes("a72", e?.id), "a72"],
     ].filter(([, x]) => x).map(([rot, x, campo]) => {
-      const serie = diasMes.map((d) => campo === "v" ? medianaDia(d)
+      const serie = diasMes.map((d) => campo === "v" ? valorDia(d)
         : (porDia[d].find((y) => y.e.id === x.e.id) || {}).a72 ?? null);
       return h("div", { class: "cartao" }, [
-        h("div", {}, [h("p", { class: "rotulo", text: `${rot} · ${nomeMes(mes)}` }),
+        h("div", {}, [h("h3", { text: rot }),
           h("p", { class: "valor" }, [fmt(x.valor, 1), h("small", { text: "mm" })])]),
         faisca(serie, diasMes.indexOf(x.dia)),
         h("p", { class: "sec", text: `${x.e.nome}, ${campo === "v" ? "em" : "terminando em"} ${dataLonga(x.dia)}` }),
       ]);
     });
-    $("mini").replaceChildren(...cartoes);
-  })();
+    $("mini").replaceChildren(...(cartoes.length ? cartoes
+      : [h("div", { class: "cartao" }, h("p", { class: "sec", text: `Sem dias medidos em ${nomeMes(mes)}${e ? " nesta estação" : ""}.` }))]));
+  }
+  mini();
 
   // ------------------------------------------------------------------ mapa
   const FAIXAS = [[50, "#e8f0fc"], [150, "#b9d2f6"], [250, "#78a9ec"], [350, "#2f74d6"], [Infinity, "#163f85"]];
   const corDoTotal = (v) => (v == null ? "#5b6577" : FAIXAS.find(([lim]) => v < lim)[1]);
   const marcadores = {};
-  let mapa = null, selecionada = null;
+  let mapa = null, selecionada = null, maisChuvaNoMes = null;
 
   function infoEstacao(e) {
     const bruto = D.mensal[e.id]?.[mes];
@@ -120,7 +170,7 @@
     return comNome ? `${e.nome}: ${v}` : v;
   }
 
-  function mostrarPainel(e) {
+  function mostrarPainel(e, rotulo = "Estação selecionada") {
     selecionada = e;
     const i = infoEstacao(e);
     const pilula = !i.bruto ? h("span", { class: "pilula critico", text: O.semDadoPorque(e, mes).curto, title: O.semDadoPorque(e, mes).longo })
@@ -129,7 +179,7 @@
       : h("span", { class: "pilula critico", text: "mês suspeito" });
     const total = i.total != null ? fmt(i.total, 1) : i.bruto && i.status === "incompleto" ? `${fmt(i.bruto[1], 1)}*` : "—";
     $("painel").replaceChildren(...[
-      h("p", { class: "rotulo", text: "Estação selecionada" }),
+      h("p", { class: "rotulo", text: rotulo }),
       h("h3", { text: e.nome }),
       h("p", { class: "tipo", text: e.rede === "INMET" ? "Estação meteorológica automática · INMET A303" : `Pluviômetro automático · CEMADEN ${e.id}` }),
       pilula,
@@ -139,28 +189,45 @@
       ]),
       i.dia ? h("p", { class: "nota", text: `Dia mais chuvoso: ${dataLonga(i.dia.dia)}.` + (i.a72 ? ` Maior em 72 h: ${fmt(i.a72.valor, 1)} mm.` : "") }) : null,
       i.status === "incompleto" ? h("p", { class: "nota", text: "* soma dos dias medidos, não é o total do mês." }) : null,
-      h("a", { class: "botao", href: `historico.html?serie=${encodeURIComponent(e.id)}`, text: "Ver a série desta estação →" }),
+      h("a", { class: "botao", href: `historico.html?estacao=${encodeURIComponent(e.id)}`, text: "Ver o histórico desta estação →" }),
     ].filter(Boolean));
     for (const [id, m] of Object.entries(marcadores)) {
       m.setStyle({ weight: id === e.id ? 4 : 2, color: id === e.id ? "#f0b43c" : "#ffffff" });
       m.setTooltipContent(rotuloMapa(O.porId[id], id === e.id));
       if (id === e.id) m.bringToFront();
     }
-    const sel = $("escolha-estacao");
-    if (sel && sel.value !== e.id && sel.options.length) { sel.value = e.id; $("ver-serie").href = `historico.html?serie=${encodeURIComponent(e.id)}`; }
+  }
+  /** Painel do mapa: a estação escolhida ou, sem escolha, a que mais choveu no mês. */
+  const atualizarPainel = () => {
+    const e = escolhida();
+    if (e && e.lat != null) mostrarPainel(e);
+    else if (maisChuvaNoMes) mostrarPainel(maisChuvaNoMes, O.totalOk(maisChuvaNoMes.id, mes) != null ? "Mais chuva no mês" : "Sem total neste mês");
+  };
+
+  const comLugar = O.medicao.filter((e) => e.lat != null);
+  /** Cores e rótulos dos marcadores conforme o mês escolhido. */
+  function pintarMapa() {
+    $("mapa-mes").textContent = nomeMesLongo(mes);
+    maisChuvaNoMes = comLugar.reduce((a, b) => ((O.totalOk(b.id, mes) ?? -1) > (O.totalOk(a.id, mes) ?? -1) ? b : a), comLugar[0]);
+    for (const e of comLugar) {
+      const m = marcadores[e.id], total = O.totalOk(e.id, mes);
+      if (!m) continue;
+      const vizinhaAntes = comLugar.find((o) => o !== e && o.nome < e.nome && Math.hypot(o.lat - e.lat, o.lon - e.lon) < 0.02);
+      m.setStyle({ fillColor: corDoTotal(total), dashArray: total == null ? "3 3" : null });
+      m.unbindTooltip();
+      m.bindTooltip(rotuloMapa(e, false), {
+        permanent: total != null, direction: vizinhaAntes ? "left" : "right", offset: [vizinhaAntes ? -8 : 8, 0], className: "rotulo-mapa" });
+    }
   }
 
   (function montarMapa() {
-    $("mapa-mes").textContent = nomeMesLongo(mes);
     const caixa = $("mapa");
-    const comLugar = O.medicao.filter((e) => e.lat != null);
-    // estação inicial: a que mais choveu no mês
-    const inicial = comLugar.reduce((a, b) => ((O.totalOk(b.id, mes) ?? -1) > (O.totalOk(a.id, mes) ?? -1) ? b : a), comLugar[0]);
     if (!window.L) {
+      pintarMapa();
       caixa.classList.add("mapa-falhou");
       caixa.style.color = "#b8cbe6";
-      caixa.textContent = "O mapa precisa de internet para carregar. Use a busca acima para escolher uma estação.";
-      mostrarPainel(inicial);
+      caixa.textContent = "O mapa precisa de internet para carregar. Use a escolha acima do resumo para ver uma estação.";
+      atualizarPainel();
       return;
     }
     mapa = L.map(caixa, { scrollWheelZoom: false, zoomControl: true, zoomSnap: 0.25 });
@@ -170,21 +237,15 @@
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16 }).addTo(mapa);
     for (const e of comLugar) {
-      const i = infoEstacao(e);
-      const vizinhaAntes = comLugar.find((o) => o !== e && o.nome < e.nome && Math.hypot(o.lat - e.lat, o.lon - e.lon) < 0.02);
-      const m = L.circleMarker([e.lat, e.lon], {
-        radius: e.rede === "INMET" ? 9 : 8, color: "#ffffff", weight: 2,
-        fillColor: corDoTotal(i.total), fillOpacity: 1, dashArray: i.total == null ? "3 3" : null,
-      }).addTo(mapa);
-      m.bindTooltip(rotuloMapa(e, false), {
-        permanent: i.total != null, direction: vizinhaAntes ? "left" : "right", offset: [vizinhaAntes ? -8 : 8, 0], className: "rotulo-mapa" });
-      m.on("click", () => mostrarPainel(e));
+      const m = L.circleMarker([e.lat, e.lon], { radius: e.rede === "INMET" ? 9 : 8, color: "#ffffff", weight: 2, fillOpacity: 1 }).addTo(mapa);
+      m.on("click", () => O.trocarEstacao(e.id));
       m.on("mouseover", () => m.setTooltipContent(rotuloMapa(e, true)));
       m.on("mouseout", () => m.setTooltipContent(rotuloMapa(e, e === selecionada)));
       marcadores[e.id] = m;
     }
     mapa.fitBounds(comLugar.map((e) => [e.lat, e.lon]), { paddingTopLeft: [20, 20], paddingBottomRight: [innerWidth > 600 ? 290 : 20, 20] });
-    mostrarPainel(inicial);
+    pintarMapa();
+    atualizarPainel();
   })();
 
   O.legenda("legenda-mapa", [
@@ -192,78 +253,44 @@
     ["ponto", "#5b6577", "sem total no mês"],
   ]);
 
-  // ------------------------------------------------------------------ "Qual estação você quer ver?"
-  (function escolha() {
-    const lista = [...O.medicao].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-    const sel = $("escolha-estacao");
-    const m = O.medianaCemaden(mes);
-    const maisChuva = m ? O.cemaden.find((e) => e.nome === m.maxNome) : lista[0];
-    sel.replaceChildren(...lista.map((e) => h("option", { value: e.id,
-      text: `${e.nome}${e === maisChuva ? ` — mais chuva em ${nomeMes(mes)}` : ""}` })));
-    sel.value = (selecionada || maisChuva).id;
-    const atualizar = () => { $("ver-serie").href = `historico.html?serie=${encodeURIComponent(sel.value)}`; };
-    sel.addEventListener("change", () => { mostrarPainel(O.porId[sel.value]); atualizar(); });
-    $("ver-no-mapa").addEventListener("click", () => {
-      const e = O.porId[sel.value];
-      mostrarPainel(e);
-      if (mapa && e.lat != null) mapa.panTo([e.lat, e.lon]);
-      $("mapa-secao").scrollIntoView({ block: "start" });
-    });
-    atualizar();
-  })();
-
-  // ------------------------------------------------------------------ estações monitoradas
-  (function monitoradas() {
-    const lista = [...O.medicao].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-    const ok = lista.filter((e) => D.mensal[e.id]?.[mes]?.[3] === "ok").length;
-    $("texto-monitoradas").textContent = `${lista.length} pluviômetros automáticos dentro de Maceió. ` +
-      `Em ${nomeMesLongo(mes)}, ${ok} tiveram o mês completo.`;
-    $("monitoradas").replaceChildren(...lista.map((e) => {
-      const ps = Object.keys(D.mensal[e.id] || {}).sort();
-      const b = D.mensal[e.id]?.[mes];
-      const porque = O.semDadoPorque(e, mes);
-      const pil = !b ? h("span", { class: `pilula ${porque.curto.startsWith("parou") ? "critico" : "sem-ponto"}`, text: porque.curto, title: porque.longo })
-        : b[3] === "ok" ? h("span", { class: "pilula ok", text: `${fmt(b[0])} mm em ${O.MESES[+mes.slice(5) - 1]}` })
-        : b[3] === "incompleto" ? h("span", { class: "pilula parcial", text: "mês incompleto" })
-        : h("span", { class: "pilula critico", text: "mês suspeito" });
-      return h("a", { class: "cartao estacao-item", href: `historico.html?serie=${encodeURIComponent(e.id)}` }, [
-        h("span", { class: `rede-selo ${e.rede.toLowerCase()}`, text: e.rede }),
-        h("h3", { text: e.nome }),
-        h("p", { class: "nota", style: "margin:0", text: porque?.curto.startsWith("parou")
-          ? `Mediu de ${nomeMes(ps[0])} a ${nomeMes(ps.at(-1))}` : `Mede desde ${nomeMes(ps[0])}` }),
-        pil,
-      ]);
-    }));
-  })();
-
   // ------------------------------------------------------------------ gráfico dia a dia
   const REFS = [[30, "var(--atencao)", "30 mm"], [50, "var(--serie-cemaden)", "50 mm"], [100, "var(--critico)", "100 mm"]];
   const caixaDia = $("grafico-diario");
-  const ultimos = dias.slice(-30);
-  if (ultimos.length) {
-    $("diario-texto").textContent = `De ${dataLonga(ultimos[0])} a ${dataLonga(ultimos.at(-1))}. Cada barra é a chuva típica do dia ` +
-      `(mediana das estações com o dia completo).`;
+  function textoDiario() {
+    const ultimos = dias.filter(doMes), e = escolhida();
+    $("diario-mes").textContent = nomeMesLongo(mes);
+    if (!ultimos.length) { $("diario-texto").textContent = ""; return; }
+    $("diario-texto").textContent = `De ${dataLonga(ultimos[0])} a ${dataLonga(ultimos.at(-1))}. ` +
+      (e ? `Cada barra é a chuva do dia em ${e.nome}.` : "Cada barra é a chuva típica do dia (mediana das estações com o dia completo).");
   }
+  textoDiario();
 
   function desenharDiario() {
-    if (!ultimos.length) { caixaDia.textContent = "Sem dados diários."; return; }
+    const ultimos = dias.filter(doMes);
+    if (!ultimos.length) {
+      caixaDia.textContent = `Sem dados diários em ${nomeMesLongo(mes)}.`;
+      $("legenda-diario").replaceChildren();
+      $("nota-diario").textContent = "";
+      return;
+    }
     const W = Math.max(320, caixaDia.clientWidth), H = 260;
     const m = { t: 26, r: 44, b: 28, l: 36 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
-    const dados = ultimos.map((d) => ({ d, v: medianaDia(d), lista: (porDia[d] || []).filter((x) => x.v != null) }));
+    const e = escolhida();
+    const dados = ultimos.map((d) => ({ d, v: valorDia(d), lista: (porDia[d] || []).filter((x) => x.v != null) }));
     const maxV = Math.max(...dados.map((x) => x.v ?? 0));
     const { topo, ticks } = O.escalaBonita(Math.max(maxV * 1.15, 10), maxV > 60 ? 25 : maxV > 25 ? 10 : 5);
     // linhas de 30, 50 e 100 mm só aparecem quando a escala chega nelas
     const refsVisiveis = REFS.filter(([v]) => v <= topo);
-    O.legenda("legenda-diario", [["", "var(--seq-3)", "chuva típica do dia"], ...refsVisiveis.map(([, cor, t]) => ["linha", cor, t])]);
+    O.legenda("legenda-diario", [["", "var(--seq-3)", e ? "chuva do dia" : "chuva típica do dia"], ...refsVisiveis.map(([, cor, t]) => ["linha", cor, t])]);
     // (com o index.html antigo no cache do navegador, o espaço da nota pode não existir)
     if ($("nota-diario")) $("nota-diario").textContent = refsVisiveis.length
       ? "As linhas tracejadas marcam chuva forte em um dia — só referências, não são níveis de alerta."
-      : `O dia mais chuvoso teve ${fmt(maxV, 1)} mm na cidade — as referências de chuva forte (30, 50 e 100 mm) ficam fora da escala.`;
+      : `O dia mais chuvoso teve ${fmt(maxV, 1)} mm ${e ? "nesta estação" : "na cidade"} — as referências de chuva forte (30, 50 e 100 mm) ficam fora da escala.`;
     const y = (v) => m.t + ih - (Math.min(v, topo) / topo) * ih;
     const banda = iw / dados.length;
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img",
-      "aria-label": "Chuva típica por dia nos últimos 30 dias com dados" });
+      "aria-label": `Chuva por dia em ${nomeMesLongo(mes)}` });
     for (const t of ticks) {
       el("line", { x1: m.l, x2: m.l + iw, y1: y(t), y2: y(t), class: t ? "linha-grade" : "linha-base" }, svg);
       el("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end", class: "eixo-texto" }, svg).textContent = fmt(t);
@@ -290,6 +317,7 @@
       const alvo = el("rect", { x: m.l + banda * i, y: m.t, width: banda, height: ih, class: "alvo", tabindex: 0,
         "aria-label": `${dataLonga(x.d)}: ${x.v != null ? fmt(x.v, 1) + " mm" : "sem dado"}` }, svg);
       O.comDica(alvo, () => {
+        if (e) return [dataLonga(x.d), [{ cor: "var(--seq-3)", valor: x.v != null ? `${fmt(x.v, 1)} mm` : "sem dado", nome: e.nome }]];
         if (!x.lista.length) return [dataLonga(x.d), [{ valor: "sem dado", nome: "nenhuma estação com o dia completo" }]];
         const ord = [...x.lista].sort((a, b) => b.v - a.v);
         return [dataLonga(x.d), [
@@ -302,4 +330,21 @@
   }
   desenharDiario();
   O.aoRedimensionar(caixaDia, desenharDiario);
+
+  // a escolha de estação (na lista ou clicando no mapa) muda o resumo, o dia a dia e o painel do mapa
+  O.aoTrocarEstacao(() => {
+    sintese(); mini(); textoDiario(); desenharDiario(); atualizarPainel();
+    const e = escolhida();
+    if (mapa && e?.lat != null) mapa.panTo([e.lat, e.lon]);
+  });
+
+  // a escolha de mês muda tudo o que está nesta página
+  O.aoTrocarMes(() => {
+    mes = O.mesAtual();
+    nomeDoMes = nomeDe(mes);
+    sintese(); mini(); pintarMapa(); atualizarPainel(); textoDiario(); desenharDiario();
+  });
+
+  // quem veio de "ver no mapa", na página Estações, cai direto no mapa
+  if (location.hash === "#mapa-secao") $("mapa-secao").scrollIntoView({ block: "start" });
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Série histórica · Observatório de Chuva de Maceió</title>
+<title>Histórico · HidroUrb – Observatório Hídrico Urbano</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="description" content="Chuva em Maceió mês a mês e ano a ano desde 2020, com recordes e a cobertura de cada ano.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,8 +17,7 @@
 
   <section class="cabecalho cartao-cabeca" style="margin-bottom:0">
     <div>
-      <span class="etiqueta">Série histórica</span>
-      <h1 id="titulo"></h1>
+      <h1>Histórico</h1>
       <p class="subtitulo" id="subtitulo"></p>
     </div>
     <span class="pilula info" id="selo-meses" style="align-self:flex-end"></span>
@@ -28,7 +27,7 @@
     <div class="filtros">
       <label><span class="rotulo">Do ano</span><select id="ano-de"></select></label>
       <label><span class="rotulo">Até o ano</span><select id="ano-ate"></select></label>
-      <label style="flex:1 1 18rem"><span class="rotulo">Série / estação</span><select id="serie"></select></label>
+      <label id="filtro-serie" style="flex:1 1 18rem"><span class="rotulo">Como calcular a chuva da cidade</span><select id="serie"></select></label>
       <span class="espaco"></span>
       <button class="botao claro" type="button" id="baixar">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
@@ -37,85 +36,63 @@
     <p class="aviso-serie" id="aviso-serie" hidden></p>
   </section>
 
-  <div class="grade-2 bloco">
-    <section class="cartao" aria-labelledby="titulo-mensal">
-      <div class="cartao-cabeca">
-        <div>
-          <h2 id="titulo-mensal">Chuva mês a mês</h2>
-          <p class="texto" id="texto-mensal"></p>
+  <section class="cartao bloco" aria-labelledby="titulo-calor">
+    <div class="cartao-cabeca">
+      <h2 id="titulo-calor">Chuva de cada mês</h2>
+      <div class="segmentos" id="vista" role="group" aria-label="Forma de ver a chuva de cada mês"></div>
+    </div>
+
+    <div id="vista-calor">
+      <p class="texto" style="margin-bottom:1rem">Cada linha é um ano e cada quadrado, a chuva de um mês (em mm). <strong>Quanto mais forte o azul, mais choveu</strong> —
+        dá para ver de relance a estação chuvosa, de abril a agosto. <strong>Clique num quadrado</strong> para comparar aquele mês
+        em todos os anos.</p>
+      <div id="legenda-calor" class="legenda-calor"></div>
+      <div class="rolagem"><div class="calor" id="calor"></div></div>
+      <div class="painel-mes" aria-live="polite">
+        <div class="grade-mes">
+          <div>
+            <h3 id="titulo-mes"></h3>
+            <p class="texto" id="texto-mes" style="margin-bottom:.5rem"></p>
+            <div class="legenda" id="legenda-mes" style="margin-bottom:.4rem"></div>
+            <div class="grafico" id="grafico-mes"></div>
+          </div>
+          <div>
+            <h3 id="titulo-estacoes-mes"></h3>
+            <p class="texto" style="margin-bottom:.6rem">Total do mês em cada pluviômetro. Azul: INMET · laranja: CEMADEN.
+              Mês incompleto ou suspeito não ganha barra.</p>
+            <div class="barras-estacao" id="estacoes-mes"></div>
+          </div>
         </div>
-        <div class="legenda" id="legenda-mensal"></div>
       </div>
+      <div class="rodape-cartao">
+        <span><span id="nota-calor"></span> <a href="sobre.html#cobertura">Entenda em Sobre os dados</a>.</span>
+      </div>
+    </div>
+
+    <div id="vista-barras" hidden>
+      <p class="texto" id="texto-mensal" style="margin-bottom:.75rem"></p>
+      <div class="legenda" id="legenda-mensal" style="margin-bottom:.5rem"></div>
       <div class="grafico" id="grafico-mensal"></div>
       <div class="rodape-cartao">
         <span>Barras de janeiro a dezembro em cada ano. Passe o mouse para ver o valor.</span>
         <span>Fonte: INMET · CEMADEN</span>
       </div>
-    </section>
-
-    <aside class="cartao recorde" id="recorde" aria-label="Recorde do período"></aside>
-  </div>
-
-  <section class="cartao bloco" aria-labelledby="titulo-calor">
-    <div class="cartao-cabeca">
-      <div>
-        <h2 id="titulo-calor">Mapa de calor: chuva de cada mês</h2>
-        <p class="texto">Cada linha é um ano e cada quadrado, a chuva de um mês (em mm). <strong>Quanto mais forte o azul, mais choveu</strong> —
-          dá para ver de relance a estação chuvosa, de abril a agosto. <strong>Clique num quadrado</strong> para comparar aquele mês
-          em todos os anos.</p>
-      </div>
-    </div>
-    <div id="legenda-calor" class="legenda-calor"></div>
-    <div class="rolagem"><div class="calor" id="calor"></div></div>
-    <div class="painel-mes" aria-live="polite">
-      <div class="grade-mes">
-        <div>
-          <h3 id="titulo-mes"></h3>
-          <p class="texto" id="texto-mes" style="margin-bottom:.5rem"></p>
-          <div class="legenda" id="legenda-mes" style="margin-bottom:.4rem"></div>
-          <div class="grafico" id="grafico-mes"></div>
-        </div>
-        <div>
-          <h3 id="titulo-estacoes-mes"></h3>
-          <p class="texto" style="margin-bottom:.6rem">Total do mês em cada pluviômetro. Azul: INMET · laranja: CEMADEN.
-            Mês incompleto ou suspeito não ganha barra.</p>
-          <div class="barras-estacao" id="estacoes-mes"></div>
-        </div>
-      </div>
-    </div>
-    <div class="rodape-cartao">
-      <span id="nota-calor"></span>
     </div>
   </section>
 
   <div class="grade-2 bloco">
-    <section class="cartao tabela-cartao" aria-labelledby="titulo-anual">
+    <section class="cartao tabela-cartao" aria-labelledby="titulo-extremos">
       <div class="cartao-cabeca">
         <div>
-          <h2 id="titulo-anual">Total de cada ano e cobertura</h2>
-          <p class="texto">Quanto choveu em cada ano e quanto do ano foi de fato medido.</p>
+          <h2 id="titulo-extremos">Chuvas extremas de cada ano</h2>
+          <p class="texto" id="texto-extremos"></p>
         </div>
       </div>
-      <div class="rolagem"><table id="tabela-anual"></table></div>
-      <div class="rodape-cartao"><span id="rodape-anual"></span></div>
+      <div class="rolagem"><table id="tabela-extremos"></table></div>
+      <div class="rodape-cartao"><span>⚠ Em verificação: 132,2 mm em 1 hora em Benedito Bentes I (12/05/2024) — estamos conferindo com as estações vizinhas.</span></div>
     </section>
 
-    <aside class="cartao criterio" aria-labelledby="titulo-criterio">
-      <h2 id="titulo-criterio">Como lemos a cobertura</h2>
-      <h3>O que é cobertura?</h3>
-      <p>É a parte do período que foi de fato medida. Um dia só conta como medido se a estação mandou dados em
-        pelo menos 20 das 24 horas.</p>
-      <h3>Por que alguns anos ficam sem total?</h3>
-      <p>Somar um ano com buracos dá a falsa impressão de que choveu pouco. Por isso, um mês ou ano só ganha total
-        quando pelo menos <strong>90%</strong> dos dias foram medidos. Hora sem leitura fica vazia — nunca vira zero.</p>
-      <h3>E os meses suspeitos?</h3>
-      <p>Às vezes o pluviômetro trava e marca zero, ou muito menos que as estações vizinhas. Esses meses ficam
-        marcados e saem das contas, mas não são apagados.</p>
-      <div class="alerta">
-        <strong>Série combinada é uma proposta</strong>
-        <p>Usar a mediana do CEMADEN nos meses em que o INMET falhou ainda está em discussão no grupo.</p>
-      </div>
-    </aside>
+    <aside class="cartao recorde" id="recorde" aria-label="Recorde do período"></aside>
   </div>
 
 </main>

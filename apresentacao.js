@@ -1,4 +1,4 @@
-/* Apresentação de primeiro acesso: 4 telas curtas, em tela cheia por cima da Visão geral.
+/* Apresentação de primeiro acesso: 4 telas curtas, em tela cheia por cima do Início.
    Aparece só na primeira visita (o navegador lembra) ou com index.html?apresentacao=1 ("Ver apresentação" no menu).
    Personagens: a Pingo (gotinha que guia) e pessoas simples nas cenas — desenhos próprios, em SVG. */
 (function () {
@@ -140,13 +140,13 @@
     { desenho: cena2, titulo: `${O.medicao.length} pluviômetros por Maceió`,
       texto: `São ${O.cemaden.length} do CEMADEN e 1 do INMET, no campus da UFAL. Juntos, eles mostram onde chove mais na cidade, desde ${O.anoInicial}.` },
     { desenho: cena3, titulo: "Um robô guarda e confere tudo",
-      texto: "Ele baixa os dados, guarda cada arquivo com data e origem e marca os meses com falha. Preferimos deixar um buraco a mostrar um número errado." },
+      texto: "Ele guarda cada arquivo com data e origem e marca os meses com falha. Preferimos deixar um buraco a mostrar um número errado." },
     { desenho: cena4, titulo: "Agora é com você!", texto: "Escolha por onde começar — ou entre direto no site.", final: true },
   ];
   const DESTINOS = [
-    ["monitoramento.html", "Chuva recente", "Quanto choveu em cada estação"],
-    ["historico.html", "Série histórica", "Mês a mês, desde 2020"],
-    ["estacoes.html", "Estações", "Mapa e qualidade dos dados"],
+    ["monitoramento.html", "Chuva dia a dia", "Quanto choveu em cada estação"],
+    ["historico.html", "Histórico", "Mês a mês, desde 2020"],
+    ["estacoes.html", "Estações", "Lista e qualidade dos dados"],
   ];
 
   // ------------------------------------------------------------------ montagem
@@ -160,9 +160,9 @@
   const voltar = h("button", { type: "button", class: "ap-botao claro", text: "Voltar" });
   const proximo = h("button", { type: "button", class: "ap-botao", text: "Próximo →" });
   const pular = h("button", { type: "button", class: "ap-pular", text: "Pular apresentação" });
-  const tela = h("div", { class: "apresentacao", role: "dialog", "aria-modal": "true", "aria-label": "Apresentação do Observatório de Chuva" }, [
+  const tela = h("div", { class: "apresentacao", role: "dialog", "aria-modal": "true", "aria-label": "Apresentação do HidroUrb, Observatório Hídrico Urbano" }, [
     h("div", { class: "ap-topo" }, [
-      h("span", { class: "ap-marca", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-.3 0-.6.2-.8.4C9.6 5 5 11 5 14.8A7 7 0 0 0 19 14.8C19 11 14.4 5 12.8 2.9a1 1 0 0 0-.8-.4z"/></svg><strong>Observatório de Chuva</strong><small>MACEIÓ • ALAGOAS</small>' }),
+      h("span", { class: "ap-marca", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-.3 0-.6.2-.8.4C9.6 5 5 11 5 14.8A7 7 0 0 0 19 14.8C19 11 14.4 5 12.8 2.9a1 1 0 0 0-.8-.4z"/></svg><strong>HidroUrb</strong><small>Observatório Hídrico Urbano</small>' }),
       pular]),
     palco,
     h("div", { class: "ap-base" }, [voltar, h("div", { class: "ap-pontos" }, pontos), proximo]),

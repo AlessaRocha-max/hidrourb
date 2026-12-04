@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monitoramento · Observatório de Chuva de Maceió</title>
+<title>Chuva dia a dia · HidroUrb – Observatório Hídrico Urbano</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<meta name="description" content="Chuva em cada pluviômetro de Maceió nos últimos 30 dias com dados.">
+<meta name="description" content="Chuva em cada pluviômetro de Maceió, dia a dia, mês a mês, desde 2020.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -16,8 +16,7 @@
 <main class="largura">
 
   <section class="cabecalho">
-    <span class="etiqueta">Monitoramento</span>
-    <h1>Chuva em cada estação</h1>
+    <h1>Chuva dia a dia</h1>
     <p class="subtitulo" id="subtitulo"></p>
   </section>
 
@@ -25,8 +24,8 @@
     <div class="filtros">
       <label><span class="rotulo">Até o dia</span><select id="dia"></select></label>
       <div>
-        <span class="rotulo" style="display:block;margin-bottom:.3rem">Janela</span>
-        <div class="segmentos" id="janela" role="group" aria-label="Janela de tempo"></div>
+        <span class="rotulo" style="display:block;margin-bottom:.3rem">Período</span>
+        <div class="segmentos" id="janela" role="group" aria-label="Período"></div>
       </div>
       <span class="espaco"></span>
       <button class="botao claro" type="button" id="baixar">
@@ -35,7 +34,15 @@
     </div>
   </section>
 
-  <section class="cartao bloco" aria-labelledby="titulo-regua">
+  <section class="bloco" aria-labelledby="titulo-resumo">
+    <div class="titulo-secao">
+      <h2 id="titulo-resumo">Resumo do período</h2>
+      <span class="nota" id="nota-resumo"></span>
+    </div>
+    <div class="resumo-numeros" id="resumo"></div>
+  </section>
+
+  <section class="cartao bloco" id="secao-regua" aria-labelledby="titulo-regua">
     <div class="cartao-cabeca" style="margin-bottom:.5rem">
       <div>
         <h2 id="titulo-regua">Régua da chuva em 24 horas</h2>
@@ -49,19 +56,23 @@
   <div class="grade-2 bloco">
     <section aria-labelledby="titulo-cartoes">
       <div class="cartao-cabeca" style="margin-bottom:.5rem">
-        <h2 id="titulo-cartoes">Estações</h2>
+        <h2 id="titulo-cartoes">Chuva em cada estação</h2>
         <span class="nota" id="nota-cartoes" style="margin:0"></span>
       </div>
-      <div class="cartao legenda-cartoes">
-        <p class="rotulo" style="margin:0 0 .4rem">Como ler os cartões</p>
-        <div class="legenda" id="legenda-cartoes"></div>
-        <p class="nota" id="nota-legenda" style="margin:.5rem 0 0"></p>
-      </div>
       <div class="cartoes-estacao" id="cartoes"></div>
+      <details class="cartao sem-dados" id="sem-dados">
+        <summary id="sem-dados-titulo"></summary>
+        <ul id="sem-dados-lista"></ul>
+      </details>
+      <details class="cartao legenda-cartoes">
+        <summary>Como ler os cartões</summary>
+        <div class="legenda" id="legenda-cartoes" style="margin-top:.6rem"></div>
+        <p class="nota" id="nota-legenda" style="margin:.5rem 0 0"></p>
+      </details>
     </section>
 
     <aside style="display:flex;flex-direction:column;gap:1.25rem">
-      <div class="cartao criterio">
+      <div class="cartao criterio" id="cartao-faixas">
         <p class="rotulo">Faixas provisórias</p>
         <h2 style="margin-top:.25rem">As 5 faixas de chuva em 24 horas</h2>
         <p style="margin-top:.4rem">Rascunho para organizar a leitura. <strong>Não são os níveis oficiais da Defesa Civil</strong>,
@@ -93,6 +104,7 @@
 </main>
 
 <script src="dados.js"></script>
+<script src="dados_diario.js"></script>
 <script src="comum.js"></script>
 <script src="monitoramento.js"></script>
 </body>

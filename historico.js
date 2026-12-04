@@ -1,4 +1,4 @@
-/* Página "Série histórica". */
+/* Página "Histórico". */
 (function () {
   "use strict";
   const O = window.OBS, D = O.D;
@@ -6,26 +6,20 @@
   const { h, el, $, fmt, nomeMes, MESES, MESES_LONGOS } = O;
 
   // ------------------------------------------------------------------ escolhas (filtros)
-  const params = new URLSearchParams(location.search);
-  const estado = {
-    serie: O.SERIES.some((s) => s.id === params.get("serie")) ? params.get("serie") : "COMBINADA",
-    de: O.anoInicial, ate: O.anoFinal,
-  };
+  const estado = { serie: O.estacaoAtual()?.id || "COMBINADA", de: O.anoInicial, ate: O.anoFinal };
   const selDe = $("ano-de"), selAte = $("ano-ate"), selSerie = $("serie");
   for (const a of O.anos) { selDe.append(h("option", { value: a, text: a })); selAte.append(h("option", { value: a, text: a === O.anoFinal ? `${a} (em andamento)` : a })); }
-  const grupos = [["Maceió", ["COMBINADA", "A303", "MEDIANA"]], ["Estações do CEMADEN", O.cemaden.map((e) => e.id)]];
-  for (const [rot, ids] of grupos) {
-    selSerie.append(h("optgroup", { label: rot }, ids.map((id) => h("option", { value: id, text: O.SERIES.find((s) => s.id === id).nome }))));
-  }
-  selDe.value = estado.de; selAte.value = estado.ate; selSerie.value = estado.serie;
+  // a estação vem da escolha abaixo do título; este filtro só decide como calcular a chuva da cidade inteira
+  for (const id of ["COMBINADA", "MEDIANA"]) selSerie.append(h("option", { value: id, text: O.SERIES.find((s) => s.id === id).nome }));
+  selDe.value = estado.de; selAte.value = estado.ate; selSerie.value = "COMBINADA";
+  $("filtro-serie").hidden = !!O.estacaoAtual();
   const mudou = () => {
     estado.de = +selDe.value; estado.ate = Math.max(+selAte.value, estado.de); selAte.value = estado.ate;
-    estado.serie = selSerie.value;
-    const url = new URL(location.href);
-    if (estado.serie === "COMBINADA") url.searchParams.delete("serie"); else url.searchParams.set("serie", estado.serie);
-    history.replaceState(null, "", url);
+    estado.serie = O.estacaoAtual()?.id || selSerie.value;
+    $("filtro-serie").hidden = !!O.estacaoAtual();
     desenharTudo();
   };
+  O.aoTrocarEstacao(mudou);
   for (const s of [selDe, selAte, selSerie]) s.addEventListener("change", mudou);
 
   /** Ano completo mais chuvoso dentro dos anos escolhidos (null se houver menos de 2 anos completos). */
@@ -46,15 +40,15 @@
   // ------------------------------------------------------------------ cabeçalho
   function cabecalho() {
     const s = serieAtual();
-    $("titulo").textContent = `Chuva em Maceió — ${estado.de === estado.ate ? estado.de : `${estado.de} a ${estado.ate}`}`;
-    $("subtitulo").textContent = `${s.nome}. ${s.desc || (porIdSerie() ? "Uma estação só: mostra a chuva naquele ponto da cidade." : "")}`;
+    const periodo = estado.de === estado.ate ? estado.de : `${estado.de} a ${estado.ate}`;
+    $("subtitulo").textContent = `Chuva em Maceió, ${periodo}. ${s.nome}. ${s.desc || (porIdSerie() ? "Uma estação só: mostra a chuva naquele ponto da cidade." : "")}`;
     const ps = mesesAtuais().filter((p) => p >= D.primeiro_mes && p <= D.ultimo_mes);
     const com = ps.filter((p) => O.valorSerie(estado.serie, p).v != null).length;
     $("selo-meses").textContent = `${com} de ${ps.length} meses com total`;
     const aviso = $("aviso-serie");
     aviso.hidden = !s.proposta;
     aviso.textContent = "⚠ Série combinada: proposta em discussão no grupo, ainda não é a série oficial do projeto. " +
-      "As barras laranja são meses em que o INMET falhou e entra a mediana do CEMADEN.";
+      "Nos meses em que o INMET falhou entra a mediana do CEMADEN (em laranja, na visão de barras).";
   }
   const porIdSerie = () => O.porId[estado.serie];
 
@@ -166,8 +160,7 @@
     const composto = !porIdSerie();
     const periodo = estado.de === estado.ate ? `${estado.de}` : `${estado.de}–${estado.ate}`;
     caixaR.replaceChildren(...[
-      h("div", { class: "cartao-cabeca", style: "margin-bottom:.5rem" }, [
-        h("span", { class: "pilula parcial sem-ponto", text: `★ Recorde do período (${periodo})` })]),
+      h("h2", { text: `Recorde do período (${periodo})` }),
       h("p", { class: "rotulo", text: composto ? "Maior chuva em um dia, em qualquer estação" : "Maior chuva em um dia nesta estação" }),
       h("p", { class: "grande" }, [fmt(r1.max_dia, 1), h("small", { text: " mm/dia" })]),
       h("ul", { class: "detalhes" }, [
@@ -230,9 +223,11 @@
       });
       // total do ano
       const r = O.anoSerie(estado.serie, a);
+      const detalhe = `Cobertura: ${fmt(r.cobertura, 1)}% dos dias medidos. Origem: ${r.fontes.join(" e ") || "—"}.`;
       const tot = r.total != null
-        ? h("div", { class: `tot${a === topoAno ? " mais-chuvoso" : ""}` }, [h("strong", { text: fmt(r.total) }), h("small", { text: r.andamento ? "até agora" : "mm" })])
-        : h("div", { class: "tot vazio" }, [h("strong", { text: "—" }),
+        ? h("div", { class: `tot${a === topoAno ? " mais-chuvoso" : ""}`, title: detalhe }, [h("strong", { text: `${fmt(r.total)} mm` }),
+          h("small", { text: r.andamento ? `até ${MESES[+D.ultimo_mes.slice(5) - 1]}` : `${fmt(r.cobertura)}% medido` })])
+        : h("div", { class: "tot vazio", title: detalhe }, [h("strong", { text: "—" }),
           h("small", { text: r.andamento ? "em andamento" : r.aviso ? "mês suspeito" : `falta${r.faltam.length > 1 ? "m" : ""} ${r.faltam.length}` })]);
       filhos.push(tot);
     }
@@ -245,7 +240,11 @@
       filhos.push(h("div", { class: "media", text: med != null ? fmt(med) : "—",
         title: med != null ? `${MESES_LONGOS[k - 1]}: média de ${vals.length} ${vals.length > 1 ? "anos" : "ano"}` : "sem dado" }));
     }
-    filhos.push(h("div", { class: "media tot-vazio" }));
+    // média dos anos completos (ano em andamento, parcial ou com mês suspeito não entra)
+    const fechados = anosV.map((a) => O.anoSerie(estado.serie, a)).filter((r) => r.total != null && !r.andamento && !r.aviso);
+    const mediaAno = fechados.length ? fechados.reduce((t, r) => t + r.total, 0) / fechados.length : null;
+    filhos.push(h("div", { class: "media tot", title: mediaAno != null ? `Média de ${fechados.length} ${fechados.length > 1 ? "anos completos" : "ano completo"}` : "Nenhum ano completo neste período" }, [
+      h("strong", { text: mediaAno != null ? `${fmt(mediaAno)} mm` : "—" }), h("small", { text: "por ano" })]));
     grade.replaceChildren(...filhos);
 
     // legenda: uma régua só, do mais seco ao mais chuvoso
@@ -258,11 +257,11 @@
       ].filter(Boolean)));
     $("nota-calor").textContent = (estado.serie === "COMBINADA"
       ? "Série combinada: passe o mouse num quadrado para ver se o valor veio do INMET ou da mediana do CEMADEN. " : "") +
-      "\"Sem total\": faltaram mais de 10% dos dias, ou o mês é suspeito. A média de cada mês usa só os anos com total.";
+      "\"Sem total\": faltaram mais de 10% dos dias, ou o mês é suspeito. As médias usam só os períodos completos.";
   }
 
   // ------------------------------------------------------------------ o mês clicado, em todos os anos
-  estado.mes = [...O.todosMeses].reverse().find((p) => O.valorSerie(estado.serie, p).v != null) || D.ultimo_mes;
+  estado.mes = [...O.todosMeses].reverse().find((p) => p <= O.mesPadrao && O.valorSerie(estado.serie, p).v != null) || O.mesPadrao;
   const caixaMes = $("grafico-mes");
   function painelMes() {
     const p = estado.mes, mm = +p.slice(5, 7), anoClicado = +p.slice(0, 4);
@@ -341,41 +340,28 @@
     }));
   }
 
-  // ------------------------------------------------------------------ tabela anual
-  const ICONE_BAIXAR = '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
-  function tabelaAnual() {
-    const linhasAno = anosAtuais().map((a) => ({ a, ...O.anoSerie(estado.serie, a) }));
-    const fechados = linhasAno.filter((r) => r.total != null && !r.andamento && !r.aviso);
-    const topoAno = anoMaisChuvoso();
-    const cab = h("tr", {}, [h("th", { text: "Ano" }), h("th", { class: "num", text: "Chuva total" }), h("th", { text: "Cobertura" }),
-      h("th", { text: "Situação" }), h("th", { text: "Origem" }), h("th", { text: "", "aria-label": "Baixar" })]);
-    const linhas = linhasAno.map((r) => {
-      let pil;
-      if (r.andamento) pil = h("span", { class: "pilula info", text: `Em andamento (até ${MESES[+D.ultimo_mes.slice(5) - 1]})` });
-      else if (r.aviso) pil = h("span", { class: "pilula critico", text: "Contém mês suspeito" });
-      else if (r.total == null) pil = h("span", { class: "pilula parcial",
-        text: `Parcial (falta${r.faltam.length > 1 ? "m" : ""} ${r.faltam.length > 3 ? r.faltam.length + " meses" : r.faltam.map((p) => MESES[+p.slice(5) - 1]).join(", ")})` });
-      else if (r.a === topoAno) pil = h("span", { class: "pilula mais-chuvoso", text: "★ Ano mais chuvoso" });
-      else pil = h("span", { class: "pilula ok", text: "Completo" });
-      const cor = r.cobertura >= 90 ? "var(--primaria)" : "var(--atencao)";
-      const barra = h("span", { class: "barrinha" }, [h("i", {}, h("b", { style: `width:${Math.min(100, r.cobertura)}%; background:${cor}` })), `${fmt(r.cobertura, 1)}%`]);
-      const totalTxt = r.total != null ? `${fmt(r.total, 1)} mm` : "—";
-      const baixar = h("button", { type: "button", class: "icone-botao", title: `Baixar os meses de ${r.a} (CSV)`, "aria-label": `Baixar os meses de ${r.a}`, html: ICONE_BAIXAR });
-      baixar.addEventListener("click", () => baixar_(r.a, r.a));
-      return h("tr", { class: r.a === topoAno ? "linha-mais-chuvoso" : null }, [
-        h("td", {}, h("strong", { text: r.a })),
-        h("td", { class: "num" }, [h("strong", { text: totalTxt }),
-          r.andamento && r.total != null ? h("div", { class: "sec", text: "até agora" }) : null]),
-        h("td", {}, barra), h("td", {}, pil),
-        h("td", {}, r.fontes.map((f) => h("span", { class: `fonte ${f.toLowerCase()}`, text: f }))),
-        h("td", {}, baixar),
-      ]);
+  // ------------------------------------------------------------------ chuvas extremas de cada ano
+  function tabelaExtremos() {
+    const melhor = (lista, campo) => lista.reduce((a, b) => ((b[campo] ?? -1) > (a?.[campo] ?? -1) ? b : a), null);
+    const cel = (r, campo, quando) => r && r[campo] != null
+      ? h("td", { class: "num" }, [h("strong", { text: `${fmt(r[campo], 1)} mm` }), h("div", { class: "sec", text: O.porId[r.id].nome }), h("div", { class: "sec", text: r[quando] })])
+      : h("td", { class: "num", text: "—" });
+    $("texto-extremos").textContent = `O maior volume registrado ${porIdSerie() ? "nesta estação" : "em qualquer estação"}, por ano. ` +
+      "Em 72 horas é a soma de três dias seguidos — a medida que mais se relaciona com deslizamentos e alagamentos.";
+    const cab = h("tr", {}, [h("th", { text: "Ano" }), h("th", { class: "num", text: "Em 1 hora" }),
+      h("th", { class: "num", text: "Em 1 dia" }), h("th", { class: "num", text: "Em 72 horas" }),
+      h("th", { class: "num", text: "Dias com 50 mm ou mais" })]);
+    const linhas = anosAtuais().map((a) => {
+      const doAno = O.extremosDe(estado.serie, a, a);
+      const d50 = melhor(doAno, "dias_50");
+      return h("tr", {}, [h("td", {}, h("strong", { text: a === O.anoFinal ? `${a} (até ${MESES[+D.ultimo_mes.slice(5) - 1]})` : String(a) })),
+        cel(melhor(doAno, "max_1h"), "max_1h", "quando_1h"),
+        cel(melhor(doAno, "max_dia"), "max_dia", "quando_dia"),
+        cel(melhor(doAno, "max_72h"), "max_72h", "quando_72h"),
+        d50 ? h("td", { class: "num" }, [h("strong", { text: String(d50.dias_50) }), h("div", { class: "sec", text: O.porId[d50.id].nome })])
+          : h("td", { class: "num", text: "—" })]);
     });
-    $("tabela-anual").replaceChildren(h("thead", {}, cab), h("tbody", {}, linhas));
-    const media = fechados.length ? fechados.reduce((s, r) => s + r.total, 0) / fechados.length : null;
-    $("rodape-anual").textContent = media
-      ? `Média dos anos completos: ${fmt(media)} mm por ano (${fechados.length} ${fechados.length > 1 ? "anos" : "ano"}). Anos parciais não entram na média.`
-      : "Nenhum ano completo neste período para calcular a média.";
+    $("tabela-extremos").replaceChildren(h("thead", {}, cab), h("tbody", {}, linhas));
   }
 
   // ------------------------------------------------------------------ baixar CSV
@@ -394,7 +380,21 @@
   $("baixar").addEventListener("click", () => baixar_(estado.de, estado.ate));
 
   // ------------------------------------------------------------------ tudo junto
-  function desenharTudo() { cabecalho(); legendaMensal(); desenharMensal(); recorde(); calor(); painelMes(); tabelaAnual(); }
+  function desenharTudo() { cabecalho(); legendaMensal(); desenharMensal(); calor(); painelMes(); tabelaExtremos(); recorde(); }
+
+  // mapa de calor (início) ou barras: os mesmos dados, duas formas de ver
+  const botoesVista = [["calor", "Mapa de calor"], ["barras", "Barras"]].map(([id, texto]) => {
+    const b = h("button", { type: "button", "aria-pressed": String(id === "calor"), text: texto });
+    b.addEventListener("click", () => {
+      for (const x of botoesVista) x.setAttribute("aria-pressed", String(x === b));
+      $("vista-calor").hidden = id !== "calor";
+      $("vista-barras").hidden = id !== "barras";
+      if (id === "barras") desenharMensal(); else painelMes();   // só agora a caixa tem largura
+    });
+    return b;
+  });
+  $("vista").replaceChildren(...botoesVista);
+
   desenharTudo();
   O.aoRedimensionar(caixa, desenharMensal);
   O.aoRedimensionar(caixaMes, painelMes);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dados e método · Observatório de Chuva de Maceió</title>
+<title>Sobre os dados · HidroUrb – Observatório Hídrico Urbano</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="description" content="De onde vêm os dados de chuva de Maceió, como as contas são feitas e as tabelas para baixar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,93 +16,16 @@
 <main class="largura">
 
   <section class="cabecalho">
-    <span class="etiqueta">Dados e método</span>
-    <h1>De onde vêm os números</h1>
-    <p class="subtitulo">Todas as fontes são públicas. Um robô baixa e arquiva os dados; nada é corrigido à mão.</p>
-  </section>
-
-  <section class="colunas bloco">
-    <div class="cartao">
-      <h2>Fontes</h2>
-      <ul>
-        <li><strong>INMET</strong> — estação automática A303 (campus da UFAL). Arquivos históricos anuais do portal do INMET.</li>
-        <li><strong>CEMADEN</strong> — 13 pluviômetros automáticos em Maceió, baixados mês a mês no Mapa Interativo.</li>
-        <li><strong>Open-Meteo</strong> — estimativa de modelo em 2 pontos. Subestima a chuva medida em 26–33% ao ano; não substitui medição.</li>
-      </ul>
-    </div>
-    <div class="cartao">
-      <h2>Como as contas são feitas</h2>
-      <ul>
-        <li>Leituras somadas por hora, dia (horário de Maceió), mês e ano.</li>
-        <li>Um mês ou ano só tem total quando pelo menos 90% dos dias foram medidos. Hora sem leitura fica vazia — nunca vira zero.</li>
-        <li>Validação: o INMET deu 1.915 mm em 2025, contra ~1.900 mm do balanço da Defesa Civil. CEMADEN × INMET: correlação 0,98 nos meses bons.</li>
-        <li><a href="#calculo">Passo a passo completo, logo abaixo ↓</a></li>
-      </ul>
-    </div>
-    <div class="cartao">
-      <h2>Arquivamento</h2>
-      <ul>
-        <li>Um robô baixa os dados todo dia e guarda cada arquivo com data, hora, origem e impressão digital (<em>hash</em>).</li>
-        <li>Nada é sobrescrito nem corrigido à mão: os meses suspeitos ficam marcados, não apagados.</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="bloco" id="calculo" aria-labelledby="titulo-calculo">
-    <div class="cartao-cabeca" style="margin-bottom:.75rem">
-      <div>
-        <h2 id="titulo-calculo">Como o cálculo é feito, passo a passo</h2>
-        <p class="texto">Do pluviômetro até os números do site. As mesmas regras valem para o INMET e para o CEMADEN.</p>
-      </div>
-    </div>
-    <div class="colunas">
-      <div class="cartao criterio">
-        <h3 style="margin-top:0">1. A leitura</h3>
-        <p>O pluviômetro mede a chuva em milímetros (1 mm = 1 litro de água por metro quadrado). O CEMADEN manda uma leitura a cada
-          10 minutos quando chove e uma por hora quando está seco; o INMET manda uma por hora. Tudo é guardado no horário universal (UTC).</p>
-        <h3>2. A hora</h3>
-        <p>Somam-se as leituras de cada hora. Leitura repetida (o mesmo mês baixado duas vezes) conta uma vez só. Valor negativo ou
-          acima de 150 mm em 1 hora é marcado como <strong>suspeito</strong> e sai das contas. Hora sem leitura fica vazia — nunca vira zero,
-          porque zero quer dizer "não choveu".</p>
-        <h3>3. O dia</h3>
-        <p>Os dias seguem o horário de Maceió (UTC−3). O total do dia é a soma das horas, e o dia só conta como <strong>medido</strong>
-          se a estação mandou dados em pelo menos 20 das 24 horas.</p>
-      </div>
-      <div class="cartao criterio">
-        <h3 style="margin-top:0">4. O mês e a cobertura</h3>
-        <p><strong>Cobertura</strong> é a porcentagem dos dias do mês que foram medidos. O mês só ganha total com cobertura de
-          pelo menos <strong>90%</strong>. Abaixo disso o total fica vazio; a "soma parcial" existe só para conferir.</p>
-        <p style="margin-top:.4rem">Exemplo: setembro tem 30 dias. Com 28 dias medidos (93%) o mês tem total; com 26 (87%), não.</p>
-        <h3>5. O mês é plausível?</h3>
-        <p>Cobertura alta não garante dado bom: um pluviômetro entupido marca 0,0 o mês inteiro. Por isso o mês fica
-          <strong>suspeito</strong> se deu zero absoluto, ou se ficou abaixo de 20% da estimativa do Open-Meteo para o ponto mais
-          próximo. Mês suspeito sai das contas, mas não é apagado.</p>
-        <h3>6. O ano</h3>
-        <p>Soma dos meses. Também precisa de 90% dos dias medidos; o ano corrente aparece como "em andamento". O
-          <strong>ano mais chuvoso</strong> só é escolhido entre anos completos e sem mês suspeito.</p>
-      </div>
-      <div class="cartao criterio">
-        <h3 style="margin-top:0">7. Chuva típica da cidade (mediana)</h3>
-        <p>Em cada mês (ou dia), as estações com dado completo são postas em ordem e pega-se o valor do meio. A mediana não se deixa
-          levar por uma estação só com valor muito alto ou muito baixo. Exemplo: 80, 95, 110, 120 e 300 mm → mediana 110 mm.</p>
-        <h3>8. Série combinada (proposta)</h3>
-        <p>Usa o INMET A303 quando o mês dele está completo e, nos meses em que ele falhou, a mediana do CEMADEN. Ainda está em
-          discussão no grupo.</p>
-        <h3>9. Chuvas extremas</h3>
-        <p>Para cada estação e ano: a maior chuva em 1 hora, em 1 dia e em 72 horas (3 dias seguidos, todos medidos), e quantos
-          dias passaram de 50 mm e de 100 mm.</p>
-        <h3>10. Janelas do Monitoramento</h3>
-        <p>A chuva de 72 h, 7 ou 30 dias é a soma dos dias medidos na janela. Se faltou algum dia, o valor aparece com
-          asterisco (mm*). As 5 faixas de chuva em 24 h ainda são provisórias.</p>
-      </div>
-    </div>
+    <h1>Sobre os dados</h1>
+    <p class="subtitulo">De onde vêm os números, como baixar e como cada conta é feita. Todas as fontes são públicas e nenhum número é
+      corrigido à mão.</p>
   </section>
 
   <section class="grade-2 bloco">
     <div class="cartao" id="baixar">
       <h2>Baixar os dados</h2>
       <p class="texto" style="margin-bottom:1rem">Tabelas em CSV (separador ponto e vírgula, decimal com vírgula — abrem direto no Excel).
-        Na página <a href="historico.html">Série histórica</a> dá para baixar só a série e os anos escolhidos.</p>
+        Na página <a href="historico.html">Histórico</a> dá para baixar só a série e os anos escolhidos.</p>
       <div class="baixar">
         <a href="dados/chuva_mensal.csv" download>Chuva de cada mês, por estação <span>chuva_mensal.csv</span></a>
         <a href="dados/chuva_anual.csv" download>Chuva de cada ano, por estação <span>chuva_anual.csv</span></a>
@@ -118,7 +41,88 @@
       <h3>cobertura_pct</h3>
       <p>Porcentagem dos dias medidos (pelo menos 20 das 24 horas).</p>
       <h3>plausibilidade</h3>
-      <p>"ok", ou o motivo de o mês ser suspeito (zero o mês todo, muito abaixo das vizinhas).</p>
+      <p>"ok", ou o motivo de o mês ser suspeito (zero o mês todo, ou muito abaixo da estimativa do Open-Meteo).</p>
+    </div>
+  </section>
+
+  <section class="colunas bloco">
+    <div class="cartao">
+      <h2>Fontes</h2>
+      <ul>
+        <li><strong>INMET</strong> — estação automática A303 (campus da UFAL). Arquivos históricos anuais do portal do INMET.</li>
+        <li><strong>CEMADEN</strong> — 13 pluviômetros automáticos em Maceió, baixados mês a mês no Mapa Interativo.</li>
+        <li><strong>Open-Meteo</strong> — estimativa de modelo em 2 pontos, usada para identificar meses suspeitos; nenhum valor dela entra nas somas. Subestima a chuva medida em 26–33% ao ano; não substitui medição.</li>
+      </ul>
+    </div>
+    <div class="cartao">
+      <h2>Validação</h2>
+      <ul>
+        <li>O INMET deu 1.915 mm em 2025, contra ~1.900 mm do balanço da Defesa Civil.</li>
+        <li>CEMADEN × INMET: correlação 0,98 nos meses bons.</li>
+      </ul>
+    </div>
+    <div class="cartao">
+      <h2>Arquivamento</h2>
+      <ul>
+        <li>Um robô baixa os dados do INMET e do Open-Meteo. Os do CEMADEN são baixados à mão, mês a mês.</li>
+        <li>Cada arquivo fica guardado com data, hora, origem e impressão digital (<em>hash</em>).</li>
+        <li>Nada é sobrescrito nem corrigido à mão: os meses suspeitos ficam marcados, não apagados.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="bloco" id="calculo" aria-labelledby="titulo-calculo">
+    <div class="cartao-cabeca" style="margin-bottom:.75rem">
+      <div>
+        <h2 id="titulo-calculo">Como o cálculo é feito, passo a passo</h2>
+        <p class="texto">Do pluviômetro até os números do site. As mesmas regras valem para o INMET e para o CEMADEN. Clique num passo para abrir.</p>
+      </div>
+    </div>
+    <div class="passos-calculo criterio">
+      <details class="cartao"><summary>1. A leitura</summary>
+        <p>O pluviômetro mede a chuva em milímetros (1 mm = 1 litro de água por metro quadrado). O CEMADEN manda uma leitura a cada
+          10 minutos quando chove e uma por hora quando está seco; o INMET manda uma por hora. Tudo é guardado no horário universal (UTC).</p>
+      </details>
+      <details class="cartao"><summary>2. A hora</summary>
+        <p>Somam-se as leituras de cada hora. Leitura repetida (o mesmo mês baixado duas vezes) conta uma vez só. Valor negativo ou
+          acima de 150 mm em 1 hora é marcado como <strong>suspeito</strong> e sai das contas. Hora sem leitura fica vazia — nunca vira zero,
+          porque zero quer dizer "não choveu".</p>
+      </details>
+      <details class="cartao"><summary>3. O dia</summary>
+        <p>Os dias seguem o horário de Maceió (UTC−3). O total do dia é a soma das horas, e o dia só conta como <strong>medido</strong>
+          se a estação mandou dados em pelo menos 20 das 24 horas.</p>
+      </details>
+      <details class="cartao" id="cobertura"><summary>4. O mês e a cobertura</summary>
+        <p><strong>Cobertura</strong> é a porcentagem dos dias do mês que foram medidos. O mês só ganha total com cobertura de
+          pelo menos <strong>90%</strong>, porque somar um período com buracos dá a falsa impressão de que choveu pouco. Abaixo disso o
+          total fica vazio; a "soma parcial" existe só para conferir.</p>
+        <p style="margin-top:.4rem">Exemplo: setembro tem 30 dias. Com 28 dias medidos (93%) o mês tem total; com 26 (87%), não.</p>
+      </details>
+      <details class="cartao" id="suspeitos"><summary>5. O mês é plausível?</summary>
+        <p>Cobertura alta não garante dado bom: um pluviômetro entupido marca 0,0 o mês inteiro. Por isso o mês fica
+          <strong>suspeito</strong> se deu zero absoluto, ou se ficou abaixo de 20% da estimativa do Open-Meteo para o ponto mais
+          próximo. Mês suspeito sai das contas, mas não é apagado.</p>
+      </details>
+      <details class="cartao"><summary>6. O ano</summary>
+        <p>Soma dos meses. Também precisa de 90% dos dias medidos; o ano corrente aparece como "em andamento". O
+          <strong>ano mais chuvoso</strong> só é escolhido entre anos completos e sem mês suspeito.</p>
+      </details>
+      <details class="cartao"><summary>7. Chuva típica da cidade (mediana)</summary>
+        <p>Em cada mês (ou dia), as estações com dado completo são postas em ordem e pega-se o valor do meio. A mediana não se deixa
+          levar por uma estação só com valor muito alto ou muito baixo. Exemplo: 80, 95, 110, 120 e 300 mm → mediana 110 mm.</p>
+      </details>
+      <details class="cartao"><summary>8. Série combinada (proposta)</summary>
+        <p>Usa o INMET A303 quando o mês dele está completo e, nos meses em que ele falhou, a mediana do CEMADEN. Ainda está em
+          discussão no grupo.</p>
+      </details>
+      <details class="cartao"><summary>9. Chuvas extremas</summary>
+        <p>Para cada estação e ano: a maior chuva em 1 hora, em 1 dia e em 72 horas (3 dias seguidos, todos medidos), e quantos
+          dias passaram de 50 mm e de 100 mm.</p>
+      </details>
+      <details class="cartao"><summary>10. Períodos da Chuva dia a dia</summary>
+        <p>A chuva de 72 h, de 7 dias ou do mês é a soma dos dias medidos no período. Se faltou algum dia, o valor aparece com
+          asterisco (mm*). As 5 faixas de chuva em 24 h ainda são provisórias.</p>
+      </details>
     </div>
   </section>
 
@@ -126,5 +130,10 @@
 
 <script src="dados.js"></script>
 <script src="comum.js"></script>
+<script>
+  // link para um passo (ex.: sobre.html#cobertura) já abre o passo
+  const passo = location.hash && document.querySelector(`details${location.hash}`);
+  if (passo) { passo.open = true; passo.scrollIntoView({ block: "center" }); }
+</script>
 </body>
 </html>

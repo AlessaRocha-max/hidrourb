@@ -1,4 +1,4 @@
-/* Observatório de Chuva de Maceió — peças usadas por todas as páginas (topo, rodapé, contas, dica).
+/* HidroUrb – Observatório Hídrico Urbano — peças usadas por todas as páginas (topo, rodapé, contas, dica).
    Os números vêm de window.DADOS (dados.js, gerado por gerar_site.py). */
 (function () {
   "use strict";
@@ -214,24 +214,89 @@
 
   // ------------------------------------------------------------------ topo e rodapé
   const PAGINAS = [
-    ["inicio", "index.html", "Visão geral", '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
-    ["monitoramento", "monitoramento.html", "Monitoramento", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
-    ["historico", "historico.html", "Série histórica", '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 3"/>'],
+    ["inicio", "index.html", "Início", '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+    ["monitoramento", "monitoramento.html", "Chuva dia a dia", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
+    ["historico", "historico.html", "Histórico", '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 3"/>'],
     ["estacoes", "estacoes.html", "Estações", '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'],
     ["decisao", "decisao.html", "Apoio à decisão", '<path d="M4 6h10M4 12h7M4 18h4"/><path d="m14 15 2.5 2.5L21 12"/>'],
-    ["manual", "manual.html", "Manual do método", '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h6"/>'],
-    ["sobre", "sobre.html", "Dados e método", '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
+    ["sobre", "sobre.html", "Sobre os dados", '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
   ];
+  // menu em grupos, para ficar claro o que é chuva, o que é ferramenta e o que é sobre o projeto
+  const GRUPOS = [["Chuva", ["inicio", "monitoramento", "historico"]], ["Ferramentas", ["decisao"]], ["Sobre", ["estacoes", "sobre"]]];
+  // páginas em que a escolha de estação muda o que aparece
+  const PAGINAS_COM_ESTACAO = ["inicio", "monitoramento", "historico", "estacoes"];
+  // páginas em que a escolha de mês muda o que aparece
+  const PAGINAS_COM_MES = ["inicio", "monitoramento"];
+
+  // ------------------------------------------------------------------ estação escolhida (vale para todas as abas)
+  // null = Maceió inteira. Fica guardada no navegador; um link pode pedir uma estação com ?estacao=ID.
+  const CHAVE_ESTACAO = "estacao-escolhida";
+  const estacaoValida = (id) => medicao.find((e) => e.id === id) || null;
+  let estacaoEscolhida = (() => {
+    const url = new URL(location.href);
+    const pedida = url.searchParams.get("estacao") || url.searchParams.get("serie");
+    if (pedida != null) {
+      url.searchParams.delete("estacao"); url.searchParams.delete("serie");
+      history.replaceState(null, "", url);
+      if (estacaoValida(pedida)) {
+        try { localStorage.setItem(CHAVE_ESTACAO, pedida); } catch { /* sem armazenamento: tudo bem */ }
+        return estacaoValida(pedida);
+      }
+    }
+    try { return estacaoValida(localStorage.getItem(CHAVE_ESTACAO)); } catch { return null; }
+  })();
+  const estacaoAtual = () => estacaoEscolhida;
+  function trocarEstacao(id) {
+    estacaoEscolhida = estacaoValida(id);
+    try { localStorage.setItem(CHAVE_ESTACAO, estacaoEscolhida ? estacaoEscolhida.id : ""); } catch { /* sem armazenamento: tudo bem */ }
+    const sel = document.getElementById("estacao-global");
+    if (sel) sel.value = estacaoEscolhida ? estacaoEscolhida.id : "";
+    document.dispatchEvent(new CustomEvent("estacao-mudou"));
+  }
+  const aoTrocarEstacao = (fn) => document.addEventListener("estacao-mudou", fn);
+
+  // ------------------------------------------------------------------ mês escolhido (Início e Chuva dia a dia)
+  // Padrão: o último mês com a chuva típica da cidade (o INMET às vezes chega antes). Vale enquanto a aba do navegador estiver aberta, para quem volta
+  // depois não cair num mês antigo sem perceber. Um link pode pedir um mês com ?mes=2026-09.
+  const CHAVE_MES = "mes-escolhido";
+  const mesValido = (p) => (todosMeses.includes(p) ? p : null);
+  const mesPadrao = D ? todosMeses.findLast((p) => medianaCemaden(p)) ?? D.ultimo_mes : null;
+  let mesEscolhido = (() => {
+    if (!D) return null;
+    const url = new URL(location.href);
+    const pedido = url.searchParams.get("mes");
+    if (pedido != null) {
+      url.searchParams.delete("mes");
+      history.replaceState(null, "", url);
+      if (mesValido(pedido)) {
+        try { sessionStorage.setItem(CHAVE_MES, pedido); } catch { /* sem armazenamento: tudo bem */ }
+        return pedido;
+      }
+    }
+    try { return mesValido(sessionStorage.getItem(CHAVE_MES)) || mesPadrao; } catch { return mesPadrao; }
+  })();
+  const mesAtual = () => mesEscolhido;
+  let mostrarMes = () => {};                    // preenchida quando a escolha é desenhada no topo
+  function trocarMes(p) {
+    if (!mesValido(p) || p === mesEscolhido) return;
+    mesEscolhido = p;
+    try { sessionStorage.setItem(CHAVE_MES, p); } catch { /* sem armazenamento: tudo bem */ }
+    mostrarMes();
+    document.dispatchEvent(new CustomEvent("mes-mudou"));
+  }
+  const aoTrocarMes = (fn) => document.addEventListener("mes-mudou", fn);
+
   const icone = (caminho) => `<svg viewBox="0 0 24 24" aria-hidden="true">${caminho}</svg>`;
   const GOTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-.3 0-.6.2-.8.4C9.6 5 5 11 5 14.8A7 7 0 0 0 19 14.8C19 11 14.4 5 12.8 2.9a1 1 0 0 0-.8-.4z"/></svg>';
   const marca = () => h("a", { class: "marca", href: "index.html" }, [
     h("span", { class: "marca-icone", html: GOTA }),
-    h("span", {}, [h("strong", { text: "Observatório de Chuva" }), h("small", { text: "MACEIÓ • ALAGOAS" })]),
+    h("span", {}, [h("strong", { text: "HidroUrb" }), h("small", { text: "Observatório Hídrico Urbano" })]),
   ]);
 
   /** Monta a barra lateral, a faixa azul do topo e o rodapé em volta do <main> da página. */
   function montarTopo() {
     const pagina = document.body.dataset.pagina;
+    const paginaDoMenu = pagina === "manual" ? "decisao" : pagina;   // o manual faz parte de Apoio à decisão
     const main = document.querySelector("main");
 
     const recolher = h("button", { type: "button", class: "recolher", title: "Recolher o menu", "aria-label": "Recolher o menu",
@@ -247,12 +312,17 @@
     recolher.addEventListener("click", () => recolhido(!document.body.classList.contains("lateral-recolhida")));
     const lateral = h("aside", { class: "lateral", id: "lateral", "aria-label": "Menu" }, [
       marca(),
-      h("a", { class: "botao-destaque", href: "sobre.html#baixar",
-        html: icone('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>') + "<span>Baixar os dados</span>" }),
-      h("nav", { class: "menu-lateral", "aria-label": "Páginas" }, PAGINAS.map(([id, href, nome, ic]) =>
-        h("a", { href, title: nome, "aria-current": id === pagina ? "page" : null, html: icone(ic) + `<span>${nome}</span>` }))),
+      h("nav", { class: "menu-lateral", "aria-label": "Páginas" }, GRUPOS.flatMap(([grupo, ids]) => [
+        h("p", { class: "menu-grupo", text: grupo }),
+        ...ids.map((id) => {
+          const [, href, nome, ic] = PAGINAS.find((p) => p[0] === id);
+          return h("a", { href, title: nome, "aria-current": id === paginaDoMenu ? "page" : null, html: icone(ic) + `<span>${nome}</span>` });
+        }),
+      ])),
       recolher,
       h("div", { class: "lateral-pe" }, [
+        h("a", { class: "link-apresentacao", href: "sobre.html#baixar",
+          html: icone('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>') + "<span>Baixar os dados</span>" }),
         h("a", { class: "link-apresentacao", href: "index.html?apresentacao=1",
           html: icone('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>') + "<span>Ver apresentação</span>" }),
         D ? h("div", { class: "situacao-dados" }, [h("span", { class: "ponto-status" }),
@@ -272,27 +342,61 @@
     sombra.addEventListener("click", () => alternar(false));
     addEventListener("keydown", (e) => { if (e.key === "Escape") alternar(false); });
 
+    // escolha de estação, nas páginas em que ela faz diferença
+    let barraEstacao = null;
+    if (D && PAGINAS_COM_ESTACAO.includes(pagina)) {
+      const ordenar = (lista) => [...lista].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      const opcoes = (lista) => ordenar(lista).map((e) => h("option", { value: e.id, text: e.nome }));
+      const sel = h("select", { id: "estacao-global", "aria-label": "Estação" }, [
+        h("option", { value: "", text: "Maceió inteira" }),
+        h("optgroup", { label: "INMET" }, opcoes(medicao.filter((e) => e.rede === "INMET"))),
+        h("optgroup", { label: "CEMADEN" }, opcoes(cemaden)),
+      ]);
+      sel.value = estacaoEscolhida ? estacaoEscolhida.id : "";
+      sel.addEventListener("change", () => trocarEstacao(sel.value));
+      barraEstacao = h("label", { class: "barra-estacao" }, [h("span", { text: "Ver" }), sel]);
+    }
+
+    // escolha de mês: lista por ano e setas para o mês anterior e o seguinte
+    let barraMes = null;
+    if (D && PAGINAS_COM_MES.includes(pagina)) {
+      const seta = (rotulo, caminho, passo) => {
+        const b = h("button", { type: "button", class: "seta-mes", title: rotulo, "aria-label": rotulo, html: icone(caminho) });
+        b.addEventListener("click", () => trocarMes(todosMeses[todosMeses.indexOf(mesEscolhido) + passo]));
+        return b;
+      };
+      const anterior = seta("Mês anterior", '<path d="M15 6l-6 6 6 6"/>', -1);
+      const seguinte = seta("Mês seguinte", '<path d="M9 6l6 6-6 6"/>', 1);
+      const sel = h("select", { id: "mes-global", "aria-label": "Mês" }, [...anos].reverse().map((a) =>
+        h("optgroup", { label: String(a) }, todosMeses.filter((p) => p.startsWith(a)).reverse()
+          .map((p) => h("option", { value: p, text: nomeMesLongo(p) })))));
+      sel.addEventListener("change", () => trocarMes(sel.value));
+      mostrarMes = () => {
+        sel.value = mesEscolhido;
+        anterior.disabled = mesEscolhido === todosMeses[0];
+        seguinte.disabled = mesEscolhido === todosMeses.at(-1);
+      };
+      mostrarMes();
+      barraMes = h("div", { class: "barra-estacao barra-mes" }, [h("span", { text: "Mês" }), anterior, sel, seguinte]);
+    }
+    const barraEscolhas = barraEstacao ? h("div", { class: "barra-escolhas" }, [barraMes, barraEstacao]) : null;
+
+    // no Início as escolhas ficam logo acima dos dados que elas mudam; nas outras páginas, abaixo do título
+    const lugarEscolhas = main ? main.querySelector("#lugar-escolhas") : null;
+    if (lugarEscolhas && barraEscolhas) lugarEscolhas.append(barraEscolhas);
     const cabecalho = main ? main.querySelector(".cabecalho") : null;
     const faixa = h("header", { class: "faixa-topo" }, h("div", { class: "largura" }, [
       h("div", { class: "faixa-movel" }, [abrir, marca()]),
       cabecalho,
+      lugarEscolhas ? null : barraEscolhas,
     ]));
 
     const rodape = h("footer", { class: "rodape" }, h("div", { class: "largura" }, [
-      h("div", { class: "colunas" }, [
-        h("div", {}, [h("h3", { text: "Fontes" }), h("ul", {}, [
-          h("li", { text: "INMET — estação automática A303 (UFAL)" }),
-          h("li", { text: "CEMADEN — 13 pluviômetros em Maceió" }),
-          h("li", { text: "Open-Meteo — só para comparação (modelo)" })])]),
-        h("div", {}, [h("h3", { text: "Páginas" }), h("ul", {}, PAGINAS.map(([, href, nome]) => h("li", {}, h("a", { href, text: nome }))))]),
-        h("div", { class: "emergencia" }, [h("h3", { text: "Emergência" }),
-          h("p", { text: "Em caso de emergência, ligue para a Defesa Civil: 199." })]),
-      ]),
       h("p", { class: "aviso" }, [h("strong", { text: "Aviso: " }),
         "versão preliminar, em validação pela equipe. Este site organiza dados de chuva já medidos; não emite alertas. " +
         "Alertas e ordens de evacuação são da Defesa Civil de Maceió (199)."]),
       h("div", { class: "final" }, [
-        h("span", { text: "Observatório de Segurança Hídrica de Maceió · Projeto PIBITI PVFE4749-2026" }),
+        h("span", { text: "HidroUrb – Observatório Hídrico Urbano · Projeto PIBITI PVFE4749-2026" }),
         h("span", { text: "UFAL · INMET · CEMADEN" })]),
     ]));
 
@@ -321,7 +425,7 @@
   addEventListener("pageshow", () => document.body.classList.remove("saindo"));
 
   // onda de luz saindo do ponto do clique
-  const COM_ONDA = ".botao, .botao-destaque, .chips button, .segmentos button, .menu-lateral a, .icone-botao, .baixar a";
+  const COM_ONDA = ".botao, .chips button, .segmentos button, .menu-lateral a, .icone-botao, .baixar a";
   document.addEventListener("pointerdown", (ev) => {
     const alvo = ev.target.closest(COM_ONDA);
     if (!alvo || semMovimento) return;
@@ -342,7 +446,8 @@
     D, MESES, MESES_LONGOS, INMET, STATUS, COR_REDE, SERIES, ultimoMesDe, semDadoPorque, FAIXAS_MES,
     el, h, $, fmt, nomeMes, nomeMesLongo, dataCurta, dataLonga, anoMes, mediana, escalaBonita,
     estacoes, porId, medicao, cemaden, anoInicial, anoFinal, anos, mesesDoAno, todosMeses,
-    totalOk, medianaCemaden, valorSerie, anoSerie, extremosDe,
+    totalOk, medianaCemaden, valorSerie, anoSerie, extremosDe, estacaoAtual, trocarEstacao, aoTrocarEstacao,
+    mesAtual, mesPadrao, trocarMes, aoTrocarMes,
     comDica, mostrarDica, esconderDica, legenda, bolinha, aoRedimensionar, baixarCSV,
   };
 })();

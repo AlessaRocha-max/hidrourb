@@ -207,7 +207,6 @@
     if (p.length) {
       ultimo = null;
       tabela.replaceChildren(h("tbody", {}, h("tr", {}, h("td", { class: "aviso-vazio", text: `Para calcular: ${p.join("; ")}.` }))));
-      $("texto-pesos").textContent = "";
       return;
     }
     const r = M.classificar({
@@ -236,10 +235,6 @@
       ]);
     });
     tabela.replaceChildren(h("thead", {}, cab), h("tbody", {}, linhas));
-
-    $("texto-pesos").textContent = "Quanto mais importante o critério, mais ele pesa. Com " +
-      `${E.criterios.length} critério${E.criterios.length > 1 ? "s" : ""}, os pesos ficam: ` +
-      E.criterios.map((c, i) => `${c.nome} ${fmt(r.pesos[i] * 100)}%`).join(" · ") + ".";
   }
 
   // ------------------------------------------------------------------ montagem

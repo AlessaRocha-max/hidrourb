@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual do CPP-ROC-SORT · Observatório de Chuva de Maceió</title>
+<title>Manual · Apoio à decisão · HidroUrb – Observatório Hídrico Urbano</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="description" content="Manual simples do método CPP-ROC-SORT: para que serve, como pensa, como usar no site e como ler o resultado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,13 +17,15 @@
 
   <section class="cabecalho cartao-cabeca" style="margin-bottom:0">
     <div>
-      <span class="etiqueta">Apoio à decisão · Manual</span>
-      <h1>Como funciona o CPP-ROC-SORT</h1>
-      <p class="subtitulo">Um guia curto, sem fórmulas, para quem vai usar a ferramenta de classificação do site.
+      <h1>Apoio à decisão</h1>
+      <p class="subtitulo">Como funciona o CPP-ROC-SORT: um guia curto, sem fórmulas, para quem vai usar a ferramenta.
         Leva uns 5 minutos.</p>
+      <nav class="subabas nao-imprimir" aria-label="Partes de Apoio à decisão">
+        <a href="decisao.html">Ferramenta</a>
+        <a href="manual.html" aria-current="page">Manual</a>
+      </nav>
     </div>
     <div class="acoes nao-imprimir" style="align-self:flex-end">
-      <a class="botao claro" href="decisao.html">← Voltar para a ferramenta</a>
       <button type="button" class="botao claro" id="imprimir">Imprimir / salvar em PDF</button>
     </div>
   </section>
@@ -232,7 +234,7 @@
         <li><strong>Limite ε</strong> — deixe 0,10.</li>
         <li><strong>Notas</strong> — cada decisor tem uma aba. Clique na aba e dê notas de 1 a 5 a cada opção. As <strong>linhas
           cinza</strong> no fim da tabela são as fronteiras entre as classes; cada decisor pode ajustar as suas.</li>
-        <li><strong>Resultado</strong> — aparece na hora, embaixo, da maior classe para a menor. Os δ em amarelo estão dentro
+        <li><strong>Resultado</strong> — aparece na hora, no alto da ferramenta, da maior classe para a menor. Os δ em amarelo estão dentro
           da margem ε. O botão "Baixar em CSV" guarda a tabela.</li>
       </ol>
       <div class="alerta"><strong>Dica:</strong> monte primeiro classes, critérios e decisores, e só depois digite as notas.</div>
@@ -274,6 +276,8 @@
       <p class="texto">O método CPP-ROC-SORT e o software original em Python são de <strong>Rogério Leite</strong>.</p>
       <p class="texto" style="margin-top:.6rem">Este guia foi escrito com base no <strong>Manual Explicativo do CPP-ROC-SORT</strong>
         de Rogério Leite (16/10/2026), resumido e adaptado à ferramenta do site.</p>
+      <p class="texto" style="margin-top:.6rem">No site, a conta foi reescrita para funcionar sem instalar nada. Ela foi conferida com o
+        programa original em 300 casos sorteados e deu o mesmo resultado em todos.</p>
       <div class="baixar" style="margin-top:1rem">
         <a href="https://github.com/Rogerleite1305/CPP-ROC-SORT" target="_blank" rel="noopener">Software original <span>GitHub</span></a>
       </div>
