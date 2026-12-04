@@ -40,11 +40,31 @@
   // ------------------------------------------------------------------ cabeçalho
   function cabecalho() {
     const s = serieAtual();
-    const periodo = estado.de === estado.ate ? estado.de : `${estado.de} a ${estado.ate}`;
-    $("subtitulo").textContent = `Chuva em Maceió, ${periodo}. ${s.nome}. ${s.desc || (porIdSerie() ? "Uma estação só: mostra a chuva naquele ponto da cidade." : "")}`;
+    const periodo = estado.de === estado.ate ? String(estado.de) : `${estado.de} a ${estado.ate}`;
     const ps = mesesAtuais().filter((p) => p >= D.primeiro_mes && p <= D.ultimo_mes);
     const com = ps.filter((p) => O.valorSerie(estado.serie, p).v != null).length;
-    $("selo-meses").textContent = `${com} de ${ps.length} meses com total`;
+    const pct = ps.length ? Math.round((100 * com) / ps.length) : 0;
+    const icone = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true">${c}</svg>`;
+    const topico = (ic, rotulo, valor, detalhe, extra) => h("li", { class: "topico" }, [
+      h("span", { class: "topico-icone", html: icone(ic) }),
+      h("div", { class: "topico-texto" }, [
+        h("span", { class: "topico-rotulo", text: rotulo }),
+        h("strong", { class: "topico-valor" }, valor),
+        detalhe ? h("small", { text: detalhe }) : null,
+        extra || null])]);
+    $("topicos").replaceChildren(
+      topico('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+        "Período", periodo, estado.ate === O.anoFinal ? `${O.anoFinal} em andamento, até ${nomeMes(D.ultimo_mes)}` : null),
+      topico('<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
+        "Série", [s.curto, s.proposta ? h("span", { class: "topico-tag", text: "proposta" }) : null],
+        porIdSerie() ? "Uma estação só: a chuva naquele ponto da cidade" : null),
+      topico('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+        "Como é calculada", null, s.desc || (porIdSerie() ? `Soma de tudo o que o pluviômetro ${porIdSerie().rede === "INMET" ? "do INMET" : `do CEMADEN (${s.curto})`} mediu em cada mês.` : "")),
+      topico('<path d="M20 6 9 17l-5-5"/>',
+        "Meses com total", `${com} de ${ps.length}`,
+        com === ps.length ? "Todos os meses têm total" : `${ps.length - com} ${ps.length - com === 1 ? "mês" : "meses"} sem medição completa`,
+        h("span", { class: "topico-barra", role: "img", "aria-label": `${pct}% dos meses com total` }, h("span", { style: `width:${pct}%` }))),
+    );
     const aviso = $("aviso-serie");
     aviso.hidden = !s.proposta;
     aviso.textContent = "⚠ Série combinada: proposta em discussão no grupo, ainda não é a série oficial do projeto. " +
