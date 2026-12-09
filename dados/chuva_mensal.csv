@@ -880,6 +880,7 @@ INMET;A303;INMET A303 - Maceio;2026-07;76,2;100,0;;76,2;31;31;17;OM_UFAL;71,9;ok
 INMET;A303;INMET A303 - Maceio;2026-08;96,4;100,0;;96,4;31;31;12;OM_UFAL;89,8;ok
 INMET;A303;INMET A303 - Maceio;2026-09;49,6;100,0;;49,6;30;30;13;OM_UFAL;67,6;ok
 INMET;A303;INMET A303 - Maceio;2026-10;9,999999999999998;100,0;;9,999999999999998;31;31;3;OM_UFAL;36,0;ok
+INMET;A303;INMET A303 - Maceio;2026-11;9,0;100,0;;9,0;30;30;3;OM_UFAL;;ok
 OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2020-01;43,9;100,0;;43,9;31;31;20;;;
 OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2020-02;80,1;100,0;;80,1;29;29;26;;;
 OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2020-03;171,9;100,0;;171,9;31;31;25;;;
@@ -962,8 +963,8 @@ OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-07;82,8
 OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-08;122,5;100,0;;122,5;31;31;19;;;
 OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-09;68,7;100,0;;68,7;30;30;20;;;
 OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-10;34,5;100,0;;34,5;31;31;11;;;
-OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-11;;33,3;⚠ INCOMPLETO: cobertura < 90% — soma_parcial_mm NÃO é o total do período;9,7;10;30;3;;;
-OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-12;;9,7;⚠ EM ANDAMENTO: período ainda não terminou;2,0;3;31;0;;;
+OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-11;;20,0;⚠ INCOMPLETO: cobertura < 90% — soma_parcial_mm NÃO é o total do período;6,3;6;30;2;;;
+OPEN-METEO (estimativa);OM_CENTRO;Open-Meteo OM_CENTRO (estimativa);2026-12;;22,6;⚠ EM ANDAMENTO: período ainda não terminou;9,9;7;31;2;;;
 OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2020-01;53,0;100,0;;53,0;31;31;15;;;
 OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2020-02;67,6;100,0;;67,6;29;29;20;;;
 OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2020-03;296,3;100,0;;296,3;31;31;24;;;
@@ -1046,5 +1047,5 @@ OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-07;71,9;100
 OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-08;89,8;100,0;;89,8;31;31;19;;;
 OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-09;67,6;100,0;;67,6;30;30;20;;;
 OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-10;36,0;100,0;;36,0;31;31;12;;;
-OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-11;;33,3;⚠ INCOMPLETO: cobertura < 90% — soma_parcial_mm NÃO é o total do período;13,8;10;30;5;;;
-OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-12;;9,7;⚠ EM ANDAMENTO: período ainda não terminou;5,7;3;31;2;;;
+OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-11;;20,0;⚠ INCOMPLETO: cobertura < 90% — soma_parcial_mm NÃO é o total do período;7,1;6;30;3;;;
+OPEN-METEO (estimativa);OM_UFAL;Open-Meteo OM_UFAL (estimativa);2026-12;;22,6;⚠ EM ANDAMENTO: período ainda não terminou;9,299999999999999;7;31;4;;;
