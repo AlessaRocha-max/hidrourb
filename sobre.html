@@ -101,7 +101,9 @@
       <details class="cartao" id="suspeitos"><summary>5. O mês é plausível?</summary>
         <p>Cobertura alta não garante dado bom: um pluviômetro entupido marca 0,0 o mês inteiro. Por isso o mês fica
           <strong>suspeito</strong> se deu zero absoluto, ou se ficou abaixo de 20% da estimativa do Open-Meteo para o ponto mais
-          próximo. Mês suspeito sai das contas, mas não é apagado.</p>
+          próximo <em>e</em> abaixo de 30% do que marcaram as outras estações no mesmo mês (a mediana delas).
+          A segunda condição existe porque o modelo exagera nos meses secos: em novembro de 2026 todas as
+          estações mediram de 3 a 14 mm e a estimativa foi de 50,6 mm. Mês suspeito sai das contas, mas não é apagado.</p>
       </details>
       <details class="cartao"><summary>6. O ano</summary>
         <p>Soma dos meses. Também precisa de 90% dos dias medidos; o ano corrente aparece como "em andamento". O
