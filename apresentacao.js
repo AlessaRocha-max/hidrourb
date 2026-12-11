@@ -140,7 +140,7 @@
     { desenho: cena2, titulo: `${O.medicao.length} pluviômetros por Maceió`,
       texto: `São ${O.cemaden.length} do CEMADEN e 1 do INMET, no campus da UFAL. Juntos, eles mostram onde chove mais na cidade, desde ${O.anoInicial}.` },
     { desenho: cena3, titulo: "Um robô guarda e confere tudo",
-      texto: "Ele guarda cada arquivo com data e origem e marca os meses com falha. Preferimos deixar um buraco a mostrar um número errado." },
+      texto: "Ele guarda cada arquivo com data e origem e marca os meses com medição incompleta. Preferimos deixar um buraco a mostrar um número errado." },
     { desenho: cena4, titulo: "Agora é com você!", texto: "Escolha por onde começar — ou entre direto no site.", final: true },
   ];
   const DESTINOS = [

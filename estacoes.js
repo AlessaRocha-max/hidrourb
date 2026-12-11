@@ -22,7 +22,7 @@
       const porque = O.semDadoPorque(e, mes);
       if (!b) return h("span", { class: `pilula ${porque.curto.startsWith("parou") ? "critico" : "sem-ponto"}`, text: porque.curto, title: porque.longo });
       if (b[3] === "ok") return h("span", { class: "pilula ok", text: `${fmt(b[0])} mm` });
-      return b[3] === "incompleto" ? h("span", { class: "pilula parcial", text: "mês incompleto" }) : h("span", { class: "pilula critico", text: "mês suspeito" });
+      return b[3] === "incompleto" ? h("span", { class: "pilula parcial", text: "mês incompleto" }) : h("span", { class: "pilula critico", text: "não confirmado" });
     };
     const cab = h("tr", {}, [h("th", { text: "Estação" }), h("th", { text: "Dados" }), h("th", { class: "num", text: "Meses completos" }),
       h("th", { text: `Situação em ${nomeMes(mes)}` }), h("th", { text: "", "aria-label": "Links" })]);
@@ -77,8 +77,8 @@
       });
     });
     $("grafico-qualidade").replaceChildren(svg);
-    O.legenda("legenda-qualidade", [["", "var(--bom)", "completo e coerente"], ["", "var(--atencao)", "incompleto"],
-      ["", "var(--critico)", "suspeito"], ["", "var(--vazio)", "sem dado"]]);
+    O.legenda("legenda-qualidade", [["", "var(--bom)", "completo"], ["", "var(--atencao)", "incompleto"],
+      ["", "var(--critico)", "não confirmado"], ["", "var(--vazio)", "sem dado"]]);
   }
   qualidade();
   O.aoRedimensionar($("grafico-qualidade"), qualidade);

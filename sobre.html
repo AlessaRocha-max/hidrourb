@@ -19,6 +19,7 @@
     <h1>Sobre os dados</h1>
     <p class="subtitulo">De onde vêm os números, como baixar e como cada conta é feita. Todas as fontes são públicas e nenhum número é
       corrigido à mão.</p>
+    <p class="subtitulo" style="margin-top:.5rem"><strong>Só mostramos o total quando o mês foi medido por completo.</strong></p>
   </section>
 
   <section class="grade-2 bloco">
@@ -41,7 +42,7 @@
       <h3>cobertura_pct</h3>
       <p>Porcentagem dos dias medidos (pelo menos 20 das 24 horas).</p>
       <h3>plausibilidade</h3>
-      <p>"ok", ou o motivo de o mês ser suspeito (zero o mês todo, ou muito abaixo da estimativa do Open-Meteo).</p>
+      <p>"ok", ou o motivo de o mês não ter sido confirmado (no arquivo aparece como "suspeito": zero o mês todo, ou muito abaixo do esperado).</p>
     </div>
   </section>
 
@@ -51,7 +52,7 @@
       <ul>
         <li><strong>INMET</strong> — estação automática A303 (campus da UFAL). Arquivos históricos anuais do portal do INMET.</li>
         <li><strong>CEMADEN</strong> — 13 pluviômetros automáticos em Maceió, baixados mês a mês no Mapa Interativo.</li>
-        <li><strong>Open-Meteo</strong> — estimativa de modelo em 2 pontos, usada para identificar meses suspeitos; nenhum valor dela entra nas somas. Subestima a chuva medida em 26–33% ao ano; não substitui medição.</li>
+        <li><strong>Open-Meteo</strong> — estimativa de modelo em 2 pontos, usada só para conferir as medições; nenhum valor dela entra nas somas.</li>
       </ul>
     </div>
     <div class="cartao">
@@ -66,7 +67,7 @@
       <ul>
         <li>Um robô baixa os dados do INMET e do Open-Meteo. Os do CEMADEN são baixados à mão, mês a mês.</li>
         <li>Cada arquivo fica guardado com data, hora, origem e impressão digital (<em>hash</em>).</li>
-        <li>Nada é sobrescrito nem corrigido à mão: os meses suspeitos ficam marcados, não apagados.</li>
+        <li>Nada é sobrescrito nem corrigido à mão: os meses não confirmados ficam marcados, não apagados.</li>
       </ul>
     </div>
   </section>
@@ -85,7 +86,7 @@
       </details>
       <details class="cartao"><summary>2. A hora</summary>
         <p>Somam-se as leituras de cada hora. Leitura repetida (o mesmo mês baixado duas vezes) conta uma vez só. Valor negativo ou
-          acima de 150 mm em 1 hora é marcado como <strong>suspeito</strong> e sai das contas. Hora sem leitura fica vazia — nunca vira zero,
+          acima de 150 mm em 1 hora fica <strong>de fora das contas</strong>. Hora sem leitura fica vazia — nunca vira zero,
           porque zero quer dizer "não choveu".</p>
       </details>
       <details class="cartao"><summary>3. O dia</summary>
@@ -98,23 +99,24 @@
           total fica vazio; a "soma parcial" existe só para conferir.</p>
         <p style="margin-top:.4rem">Exemplo: setembro tem 30 dias. Com 28 dias medidos (93%) o mês tem total; com 26 (87%), não.</p>
       </details>
-      <details class="cartao" id="suspeitos"><summary>5. O mês é plausível?</summary>
+      <details class="cartao" id="suspeitos"><summary>5. O valor do mês é confirmado?</summary>
         <p>Cobertura alta não garante dado bom: um pluviômetro entupido marca 0,0 o mês inteiro. Por isso o mês fica
-          <strong>suspeito</strong> se deu zero absoluto, ou se ficou abaixo de 20% da estimativa do Open-Meteo para o ponto mais
+          <strong>não confirmado</strong> se deu zero absoluto, ou se ficou abaixo de 20% da estimativa do Open-Meteo para o ponto mais
           próximo <em>e</em> abaixo de 30% do que marcaram as outras estações no mesmo mês (a mediana delas).
           A segunda condição existe porque o modelo exagera nos meses secos: em novembro de 2026 todas as
-          estações mediram de 3 a 14 mm e a estimativa foi de 50,6 mm. Mês suspeito sai das contas, mas não é apagado.</p>
+          estações mediram de 3 a 14 mm e a estimativa foi de 50,6 mm. Nos anos completos, ao contrário, o modelo fica 26–33% abaixo
+          da chuva medida; por isso ele nunca substitui medição. Mês não confirmado sai das contas, mas não é apagado.</p>
       </details>
       <details class="cartao"><summary>6. O ano</summary>
         <p>Soma dos meses. Também precisa de 90% dos dias medidos; o ano corrente aparece como "em andamento". O
-          <strong>ano mais chuvoso</strong> só é escolhido entre anos completos e sem mês suspeito.</p>
+          <strong>ano mais chuvoso</strong> só é escolhido entre anos completos e sem mês não confirmado.</p>
       </details>
       <details class="cartao"><summary>7. Chuva típica da cidade (mediana)</summary>
         <p>Em cada mês (ou dia), as estações com dado completo são postas em ordem e pega-se o valor do meio. A mediana não se deixa
           levar por uma estação só com valor muito alto ou muito baixo. Exemplo: 80, 95, 110, 120 e 300 mm → mediana 110 mm.</p>
       </details>
       <details class="cartao"><summary>8. Série combinada (proposta)</summary>
-        <p>Usa o INMET A303 quando o mês dele está completo e, nos meses em que ele falhou, a mediana do CEMADEN. Ainda está em
+        <p>Usa o INMET A303 quando o mês dele está completo e, nos meses em que ele não tem medição completa, a chuva típica do CEMADEN. Ainda está em
           discussão no grupo.</p>
       </details>
       <details class="cartao"><summary>9. Chuvas extremas</summary>

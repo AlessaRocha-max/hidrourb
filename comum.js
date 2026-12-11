@@ -59,9 +59,9 @@
 
   const STATUS = {
     ok: { cor: "var(--bom)", nome: "completo" },
-    incompleto: { cor: "var(--atencao)", nome: "incompleto (menos de 90% dos dias)" },
-    suspeito_zero: { cor: "var(--critico)", nome: "suspeito: zero o mês todo" },
-    suspeito_baixo: { cor: "var(--critico)", nome: "suspeito: muito abaixo do esperado" },
+    incompleto: { cor: "var(--atencao)", nome: "incompleto (faltaram dias de medição)" },
+    suspeito_zero: { cor: "var(--critico)", nome: "não confirmado: a estação marcou zero o mês inteiro" },
+    suspeito_baixo: { cor: "var(--critico)", nome: "não confirmado: bem abaixo das outras estações" },
   };
   const COR_REDE = { INMET: "var(--serie-inmet)", CEMADEN: "var(--serie-cemaden)", "OPEN-METEO": "var(--serie-om)" };
 
@@ -80,7 +80,7 @@
     const ult = ultimoMesDe(e.id);
     if (!ult) return { curto: "sem dado", longo: "A estação ainda não mandou dados." };
     if (e.rede === "INMET" && ult < p)
-      return { curto: `INMET ainda não publicou ${MESES[+p.slice(5, 7) - 1]}`,
+      return { curto: `${MESES[+p.slice(5, 7) - 1]} ainda não disponível`,
         longo: `O INMET publica os dados em arquivos por ano; o último mês disponível é ${nomeMes(ult)}.` };
     if (ult < p) return { curto: `parou em ${nomeMes(ult)}`, longo: `A estação não manda dados desde ${nomeMes(ult)}.` };
     return { curto: "sem dado no mês", longo: "A estação não mandou dados neste mês." };
@@ -99,10 +99,10 @@
   /** Séries que dá para escolher na página "Série histórica". */
   const SERIES = [
     { id: "COMBINADA", nome: "Maceió combinada (proposta)", curto: "Maceió combinada",
-      desc: "INMET quando o mês está completo; nos meses em que o INMET falhou, a mediana das estações do CEMADEN.",
+      desc: "INMET quando o mês está completo; nos outros meses, a chuva típica das estações do CEMADEN.",
       proposta: true },
     { id: "A303", nome: "INMET A303 (UFAL) — estação oficial", curto: "INMET A303" },
-    { id: "MEDIANA", nome: "Mediana das estações do CEMADEN", curto: "Mediana CEMADEN",
+    { id: "MEDIANA", nome: "Chuva típica (estações do CEMADEN)", curto: "Chuva típica CEMADEN",
       desc: "Em cada mês, o valor do meio entre as estações do CEMADEN com o mês completo." },
     ...cemaden.map((e) => ({ id: e.id, nome: `CEMADEN — ${e.nome}`, curto: e.nome })),
   ];
@@ -378,7 +378,7 @@
       mostrarMes = () => {
         const falta = ultInmet && mesEscolhido > ultInmet;
         avisoInmet.hidden = !falta;
-        avisoInmet.textContent = falta ? `O INMET ainda não publicou ${nomeMesLongo(mesEscolhido)}: tem dados até ${nomeMes(ultInmet)}.` : "";
+        avisoInmet.textContent = falta ? `Os dados do INMET de ${nomeMesLongo(mesEscolhido)} ainda não estão disponíveis.` : "";
         sel.value = mesEscolhido;
         anterior.disabled = mesEscolhido === todosMeses[0];
         seguinte.disabled = mesEscolhido === todosMeses.at(-1);

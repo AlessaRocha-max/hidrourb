@@ -35,7 +35,7 @@
   const mesesAtuais = () => anosAtuais().flatMap(O.mesesDoAno);
   const corFonte = (f) => (f === "INMET" ? "var(--serie-inmet)" : "var(--serie-cemaden)");
   const descreverFonte = (x) => (x.fonte === "INMET" ? "INMET A303"
-    : x.n ? `mediana de ${x.n} estações do CEMADEN` : `CEMADEN — ${serieAtual().curto}`);
+    : x.n ? `chuva típica de ${x.n} estações do CEMADEN` : `CEMADEN — ${serieAtual().curto}`);
 
   // ------------------------------------------------------------------ cabeçalho
   function cabecalho() {
@@ -68,7 +68,7 @@
     const aviso = $("aviso-serie");
     aviso.hidden = !s.proposta;
     aviso.textContent = "⚠ Série combinada: proposta em discussão no grupo, ainda não é a série oficial do projeto. " +
-      "Nos meses em que o INMET falhou entra a mediana do CEMADEN (em laranja, na visão de barras).";
+      "Quando a estação do INMET não tem o mês completo, usamos as estações do CEMADEN (em laranja, na visão de barras).";
   }
   const porIdSerie = () => O.porId[estado.serie];
 
@@ -152,7 +152,7 @@
 
   function legendaMensal() {
     const s = serieAtual(), itens = [];
-    if (estado.serie === "COMBINADA") itens.push(["", "var(--serie-inmet)", "INMET A303"], ["", "var(--serie-cemaden)", "mediana CEMADEN (INMET falhou)"]);
+    if (estado.serie === "COMBINADA") itens.push(["", "var(--serie-inmet)", "INMET A303"], ["", "var(--serie-cemaden)", "estações do CEMADEN"]);
     else itens.push(["", corFonte(estado.serie === "A303" ? "INMET" : "CEMADEN"), s.curto]);
     itens.push(["hachura", "transparent", "sem total"]);
     if (anoMaisChuvoso()) itens.push(["", "var(--mais-chuvoso)", `★ ano mais chuvoso (${anoMaisChuvoso()})`]);
@@ -248,7 +248,7 @@
         ? h("div", { class: `tot${a === topoAno ? " mais-chuvoso" : ""}`, title: detalhe }, [h("strong", { text: `${fmt(r.total)} mm` }),
           h("small", { text: r.andamento ? `até ${MESES[+D.ultimo_mes.slice(5) - 1]}` : `${fmt(r.cobertura)}% medido` })])
         : h("div", { class: "tot vazio", title: detalhe }, [h("strong", { text: "—" }),
-          h("small", { text: r.andamento ? "em andamento" : r.aviso ? "mês suspeito" : `falta${r.faltam.length > 1 ? "m" : ""} ${r.faltam.length}` })]);
+          h("small", { text: r.andamento ? "em andamento" : r.aviso ? "tem mês não confirmado" : `falta${r.faltam.length > 1 ? "m" : ""} ${r.faltam.length}` })]);
       filhos.push(tot);
     }
 
@@ -276,8 +276,8 @@
         topoAno ? h("span", { style: "color: var(--mais-chuvoso); font-weight: 600", text: `★ ano mais chuvoso (${topoAno})` }) : null,
       ].filter(Boolean)));
     $("nota-calor").textContent = (estado.serie === "COMBINADA"
-      ? "Série combinada: passe o mouse num quadrado para ver se o valor veio do INMET ou da mediana do CEMADEN. " : "") +
-      "\"Sem total\": faltaram mais de 10% dos dias, ou o mês é suspeito. As médias usam só os períodos completos.";
+      ? "Série combinada: passe o mouse num quadrado para ver se o valor veio do INMET ou da chuva típica do CEMADEN. " : "") +
+      "\"Sem total\": faltaram dias de medição ou o valor não foi confirmado. As médias usam só os períodos completos.";
   }
 
   // ------------------------------------------------------------------ o mês clicado, em todos os anos
@@ -354,7 +354,7 @@
     $("estacoes-mes").replaceChildren(...linhas.map((x) => {
       const barra = h("i", {}, x.v != null ? h("b", { style: `width:${(x.v / maxE) * 100}%; background:${O.COR_REDE[x.e.rede]}` }) : null);
       const valor = x.v != null ? h("span", { class: "num", text: `${fmt(x.v)} mm` })
-        : h("span", { class: "num sem", text: x.b ? (x.b[3] === "incompleto" ? "incompleto" : "suspeito") : "sem dado",
+        : h("span", { class: "num sem", text: x.b ? (x.b[3] === "incompleto" ? "incompleto" : "não confirmado") : "sem dado",
           title: x.b ? O.STATUS[x.b[3]].nome : "A estação não mandou dado neste mês." });
       return h("div", { class: "linha" }, [h("span", { text: x.e.nome, title: `${x.e.nome} (${x.e.rede})` }), barra, valor]);
     }));

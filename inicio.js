@@ -83,10 +83,10 @@
         h("span", { class: "sec", text: `${fmt(m.max, 1)} mm · CEMADEN` })]),
       h("div", {}, [h("p", { class: "rotulo", text: "Menos chuva no mês" }), h("strong", { text: m.minNome }),
         h("span", { class: "sec", text: `${fmt(m.min, 1)} mm · CEMADEN` })]));
-    $("sintese-nota").textContent = `Mediana das ${m.n} estações do CEMADEN com o mês completo` +
+    $("sintese-nota").textContent = `Chuva típica da cidade: o valor do meio entre as ${m.n} estações com o mês completo` +
       (inmet != null ? `; o INMET A303 marcou ${fmt(inmet, 1)} mm.`
-        : O.ultimoMesDe(O.INMET) < mes ? `. O INMET ainda não publicou ${nomeDoMes}.` : ". O INMET não teve o mês completo.") +
-      " Estações com o mês incompleto ou suspeito ficam de fora.";
+        : O.ultimoMesDe(O.INMET) < mes ? `. Os dados do INMET de ${nomeDoMes} ainda não estão disponíveis.` : ". A estação do INMET não tem o mês completo.") +
+      " Estações sem medição completa no mês ficam de fora.";
   }
   function sinteseEstacao(e) {
     const total = O.totalOk(e.id, mes);
@@ -106,14 +106,14 @@
     $("sintese-comparacao").textContent = comparacao;
     $("sintese-par").replaceChildren(
       h("div", {}, [h("p", { class: "rotulo", text: "Chuva típica da cidade" }), h("strong", { text: cidade ? `${fmt(cidade.v)} mm` : "—" }),
-        h("span", { class: "sec", text: "mediana do CEMADEN no mês" })]),
+        h("span", { class: "sec", text: "chuva típica da cidade no mês" })]),
       h("div", {}, [h("p", { class: "rotulo", text: "Dias medidos no mês" }), h("strong", { text: bruto?.[2] != null ? `${fmt(bruto[2])}%` : "—" }),
         h("span", { class: "sec", text: e.rede })]));
     const porque = O.semDadoPorque(e, mes);
     $("sintese-nota").textContent = porque ? `${porque.longo}`
       : bruto?.[3] === "ok" ? "Mês completo nesta estação."
-      : bruto?.[3] === "incompleto" ? "Mês incompleto: faltou medir mais de 10% dos dias, então não há total."
-      : "Mês suspeito: o valor saiu das contas.";
+      : bruto?.[3] === "incompleto" ? "Faltaram dias de medição neste mês, então não mostramos o total."
+      : "O valor deste mês não foi confirmado e não entra nas contas.";
   }
   sintese();
 
@@ -175,8 +175,8 @@
     const i = infoEstacao(e);
     const pilula = !i.bruto ? h("span", { class: "pilula critico", text: O.semDadoPorque(e, mes).curto, title: O.semDadoPorque(e, mes).longo })
       : i.status === "ok" ? h("span", { class: "pilula ok", text: "mês completo" })
-      : i.status === "incompleto" ? h("span", { class: "pilula parcial", text: `incompleto (${fmt(i.bruto[2])}% dos dias)` })
-      : h("span", { class: "pilula critico", text: "mês suspeito" });
+      : i.status === "incompleto" ? h("span", { class: "pilula parcial", text: "incompleto", title: `${fmt(i.bruto[2])}% dos dias medidos` })
+      : h("span", { class: "pilula critico", text: "não confirmado" });
     const total = i.total != null ? fmt(i.total, 1) : i.bruto && i.status === "incompleto" ? `${fmt(i.bruto[1], 1)}*` : "—";
     $("painel").replaceChildren(...[
       h("p", { class: "rotulo", text: rotulo }),
@@ -261,7 +261,7 @@
     $("diario-mes").textContent = nomeMesLongo(mes);
     if (!ultimos.length) { $("diario-texto").textContent = ""; return; }
     $("diario-texto").textContent = `De ${dataLonga(ultimos[0])} a ${dataLonga(ultimos.at(-1))}. ` +
-      (e ? `Cada barra é a chuva do dia em ${e.nome}.` : "Cada barra é a chuva típica do dia (mediana das estações com o dia completo).");
+      (e ? `Cada barra é a chuva do dia em ${e.nome}.` : "Cada barra é a chuva típica do dia (o valor do meio entre as estações com o dia completo).");
   }
   textoDiario();
 

@@ -156,7 +156,7 @@
     if (estado.janela !== 1) return;
     const lista = O.medicao.map((e) => ({ e, v: porEstacao[e.id]?.[estado.dia] })).filter((x) => x.v != null);
     $("texto-regua").textContent = lista.length
-      ? `Chuva em ${dataLonga(estado.dia)}: a típica da cidade (mediana de ${lista.length} estações) e a estação que mais choveu.`
+      ? `Chuva em ${dataLonga(estado.dia)}: a típica da cidade (o valor do meio entre ${lista.length} estações) e a estação que mais choveu.`
       : `Nenhuma estação mediu o dia ${dataLonga(estado.dia)} inteiro.`;
     if (!lista.length) { caixa.replaceChildren(); return; }
     const tipica = mediana(lista.map((x) => x.v));
@@ -194,12 +194,12 @@
     if (!b) { const p = O.semDadoPorque(e, mes); return h("span", { class: "pilula sem-ponto", text: p.curto, title: p.longo }); }
     if (b[3] === "ok") return h("span", { class: "pilula ok", text: "mês completo" });
     if (b[3] === "incompleto") return h("span", { class: "pilula parcial", text: "mês incompleto" });
-    return h("span", { class: "pilula critico", text: "mês suspeito" });
+    return h("span", { class: "pilula critico", text: "não confirmado" });
   }
   function legendaCartoes() {
     const itens = estado.janela === 1
       ? FAIXAS.map((f, i) => ["ponto", f.cor, `${f.nome} (${textoFaixa(f, i)})`])
-      : [["ponto", "var(--bom)", "mês completo"], ["ponto", "var(--atencao)", "mês incompleto"], ["ponto", "var(--critico)", "mês suspeito"]];
+      : [["ponto", "var(--bom)", "mês completo"], ["ponto", "var(--atencao)", "mês incompleto"], ["ponto", "var(--critico)", "não confirmado"]];
     itens.push(["", "var(--primaria)", "barra: cobertura do mês ≥ 90%"], ["", "var(--atencao)", "barra: cobertura < 90%"]);
     O.legenda("legenda-cartoes", itens);
     $("nota-legenda").textContent = (estado.janela === 1
@@ -247,7 +247,7 @@
       h("div", {}, [h("h3", { text: `Situação das estações em ${O.nomeMes(mes)}` }),
         h("strong", { style: "color: var(--bom)", text: `${ok} de ${O.medicao.length} com o mês completo` })]),
       h("i", { class: "cob", style: "height:8px" }, h("b", { style: `width:${pct}%; background: var(--bom)` })),
-      h("div", { class: "linha-cob" }, [h("span", { text: `${comDado - ok} com o mês incompleto ou suspeito` }),
+      h("div", { class: "linha-cob" }, [h("span", { text: `${comDado - ok} sem medição completa` }),
         h("span", { text: `${O.medicao.length - comDado} sem dado` })]));
   }
 

@@ -247,7 +247,7 @@
   $("texto-exemplo").textContent = `As opções são as ${ESTACOES.length} estações que medem chuva em Maceió. ` +
     `As notas vêm dos dados de ${anoDe} a ${anoAte}: em cada critério, a estação com o menor valor ganha 1 e a com o maior ganha 5. ` +
     "Pare o mouse sobre uma nota para ver o valor medido. O exemplo classifica quanto cada ponto recebe de chuva forte. " +
-    "Os anos com falhas de medição também entram, então algumas estações podem ficar com nota menor do que deveriam.";
+    "Os anos com medição incompleta também entram, então algumas estações podem ficar com nota menor do que deveriam.";
 
   $("epsilon").addEventListener("input", (ev) => {
     E.epsilon = Number.isFinite(ev.target.valueAsNumber) ? ev.target.valueAsNumber : null; mudou(false);
