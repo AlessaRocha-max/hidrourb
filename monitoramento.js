@@ -144,10 +144,15 @@
   }
 
   // ------------------------------------------------------------------ régua
+  /** Régua e faixas só valem para a chuva de um dia; sem elas, os cartões usam a largura toda. */
+  function mostrarFaixas(sim) {
+    $("secao-regua").hidden = $("cartao-faixas").hidden = !sim;
+    $("grade-cartoes").classList.toggle("sem-lateral", !sim);
+  }
   function regua() {
     const caixa = $("regua");
     // as faixas valem para a chuva de um dia: nos outros períodos, régua e faixas ficam escondidas
-    $("secao-regua").hidden = $("cartao-faixas").hidden = estado.janela !== 1;
+    mostrarFaixas(estado.janela === 1);
     if (estado.janela !== 1) return;
     const lista = O.medicao.map((e) => ({ e, v: porEstacao[e.id]?.[estado.dia] })).filter((x) => x.v != null);
     $("texto-regua").textContent = lista.length
@@ -239,9 +244,9 @@
     const comDado = O.medicao.filter((e) => D.mensal[e.id]?.[mes]).length;
     const pct = (ok / O.medicao.length) * 100;
     $("cobertura-rede").replaceChildren(
-      h("h3", { text: `Situação das estações em ${O.nomeMes(mes)}` }),
-      h("strong", { style: "color: var(--bom)", text: `${ok} de ${O.medicao.length} com o mês completo` }),
-      h("i", { class: "cob", style: "height:8px;margin:.6rem 0" }, h("b", { style: `width:${pct}%; background: var(--bom)` })),
+      h("div", {}, [h("h3", { text: `Situação das estações em ${O.nomeMes(mes)}` }),
+        h("strong", { style: "color: var(--bom)", text: `${ok} de ${O.medicao.length} com o mês completo` })]),
+      h("i", { class: "cob", style: "height:8px" }, h("b", { style: `width:${pct}%; background: var(--bom)` })),
       h("div", { class: "linha-cob" }, [h("span", { text: `${comDado - ok} com o mês incompleto ou suspeito` }),
         h("span", { text: `${O.medicao.length - comDado} sem dado` })]));
   }
@@ -363,7 +368,7 @@
       $("resumo").replaceChildren(h("div", { class: "cartao" }, aviso()));
       $("cartoes").replaceChildren();
       $("nota-cartoes").textContent = $("nota-resumo").textContent = "";
-      $("secao-regua").hidden = $("cartao-faixas").hidden = $("sem-dados").hidden = true;
+      mostrarFaixas(false); $("sem-dados").hidden = true;
       return;
     }
     resumo(); regua(); cartoes();

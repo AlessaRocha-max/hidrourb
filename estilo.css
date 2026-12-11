@@ -335,6 +335,17 @@ td .sec { color: var(--tinta-3); font-size: .85em; }
 .cartao-estacao .valor small { font-size: .42em; font-weight: 500; color: var(--tinta-2); margin-left: .25em; letter-spacing: 0; }
 .cartao-estacao .traco { display: inline-block; width: 2rem; height: 4px; border-radius: 2px; background: var(--eixo); vertical-align: middle; }
 .linha-cob { display: flex; justify-content: space-between; gap: .5rem; font-size: .75rem; color: var(--tinta-3); }
+/* "Situação das estações": faixa logo acima dos cartões, que ela resume */
+.situacao-rede { display: grid; grid-template-columns: auto minmax(8rem, 1fr) auto; align-items: center; gap: .5rem 1.5rem; padding: .85rem 1.15rem; margin-bottom: 1rem; }
+.situacao-rede h3 { margin: 0 0 .1rem; font-size: .95rem; }
+.situacao-rede i.cob { margin: 0; }
+.situacao-rede .linha-cob { flex-direction: column; align-items: flex-end; gap: .1rem; }
+.grade-2.sem-lateral { grid-template-columns: minmax(0, 1fr); }
+.grade-2.sem-lateral > aside { display: none; }
+@media (max-width: 36rem) {
+  .situacao-rede { grid-template-columns: minmax(0, 1fr); }
+  .situacao-rede .linha-cob { flex-direction: row; justify-content: space-between; }
+}
 i.cob { display: block; height: 5px; border-radius: 3px; background: var(--vazio); overflow: hidden; margin: .3rem 0 .6rem; }
 i.cob b { display: block; height: 100%; border-radius: 3px; }
 .ultimo { font-size: .75rem; color: var(--tinta-3); margin: 0; display: flex; align-items: center; gap: .4rem; }
